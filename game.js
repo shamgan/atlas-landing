@@ -3,9 +3,10 @@
 const app = $('#app'), live = $('#live');
 const framed = (() => { try { return self !== top; } catch { return true; } })();
 const KEY = 'nohatim-atlas-2', LET = ['א', 'ב', 'ג', 'ד'];
-/* ניקוד: כל נחיתה 14 (צניחה 2, זיהוי 2, נימוק 1, משימות 6, מיון 1, ניסוח 2), שאלת הבגרות 16 */
+/* ניקוד: כל נחיתה 14 (צניחה 2, זיהוי 4, נימוק 1, מידע במפה 3, בחירת המפות 1, מיון 1, ניסוח 2), שאלת הבגרות 16.
+   זיהוי יחידות נוף (צניחה, זיהוי ושאלת הבגרות) שווה 42 מתוך 100: מי שטועה בכולם מאבד יותר מ-40 */
 const LAND_MAX = 14;
-const fresh = () => ({ name: '', mute: 0, warm: 0, step: 0, pts: 0, got: [], res: [], q: { k: '', miss: 0, x: [] }, st: { u: [0, 0], m: [0, 0], s: [0, 0], w: [0, 0] }, missSort: [], missU: [], seed: Math.random() * 1e9 | 0, nums: 0, fin: null, solo: {}, soloIn: 0, best: 0 });
+const fresh = () => ({ name: '', mute: 0, warm: 0, step: 0, pts: 0, got: [], res: [], mm: 0, q: { k: '', miss: 0, x: [] }, st: { u: [0, 0], m: [0, 0], s: [0, 0], w: [0, 0] }, missSort: [], missU: [], seed: Math.random() * 1e9 | 0, nums: 0, fin: null, solo: {}, soloIn: 0, best: 0 });
 let S = fresh();
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.res)) S = { ...S, ...o }; } catch {}
 NUMS = S.nums;
@@ -64,7 +65,7 @@ function fb(ok, text, next, lab = 'המשך') {
 }
 const note = t => fb(2, t);
 /* הערה קצרה למעלה, בלי לגעת במשוב ובכפתור ההמשך */
-const tip = t => { $('.tip')?.remove(); $('.hud').insertAdjacentHTML('afterend', `<div class="fb i tip">${NOTE}<span>${t}</span></div>`); say(t); snd.flip(); clearTimeout(tip.t); tip.t = setTimeout(() => $('.tip')?.remove(), 6000); };
+const tip = t => { const old = $('.tip'); old?.remove(); if (old && old.textContent.trim() === t) return; $('.hud').insertAdjacentHTML('afterend', `<div class="fb i tip">${NOTE}<span>${t}</span></div>`); say(t); snd.flip(); const n = $('#next'); if (n && n.getBoundingClientRect().bottom > innerHeight) n.scrollIntoView({ block: 'end', behavior: calm ? 'auto' : 'smooth' }); };
 /* כפתור "חזרה" של הטלפון מחזיר למסך הפתיחה ולא סוגר את המשחק */
 let inside = 0; const enter = () => { if (!inside) { inside = 1; try { history.pushState({ g: 1 }, ''); } catch {} } };
 addEventListener('popstate', () => { if (inside) { inside = 0; home(); } });
@@ -73,7 +74,7 @@ addEventListener('popstate', () => { if (inside) { inside = 0; home(); } });
 const PX = [['coast', 372, 597, ['מישור', 'חוף']], ['plain', 597, 797, ['מישור']], ['low', 797, 1041, ['שפלה']], ['plat', 1041, 1301, ['רמה']], ['mount', 1301, 1583, ['הר /', 'רכס']], ['valley', 1583, 1800, ['עמק /', 'עמק נהר']]];
 const PATH = 'M372 830H780C840 828 860 806 900 794C960 776 990 752 1030 714C1044 696 1050 690 1080 687C1150 680 1210 680 1262 664C1310 645 1350 590 1385 540C1415 492 1440 470 1467 470C1500 470 1515 498 1535 540C1570 615 1590 690 1612 745C1625 785 1640 802 1658 802C1690 800 1700 770 1716 715C1735 640 1742 570 1762 545L1800 508';
 let sid = 0;
-const strip = (on, tap) => { const z = ++sid; return `<svg class="strip" viewBox="366 440 1440 525" role="${tap ? 'group' : 'img'}" aria-label="חתך של שש יחידות הנוף"><defs>${PX.map(p => `<clipPath id="c${z}_${p[0]}"><rect x="${p[1]}" y="430" width="${p[2] - p[1]}" height="420"/></clipPath>`).join('')}</defs>${PX.map(p => `<g opacity="${on && on !== p[0] ? .34 : 1}"><path d="${PATH}V850H372Z" clip-path="url(#c${z}_${p[0]})" fill="${UNITS[p[0]].c}"/><path d="${PATH}" clip-path="url(#c${z}_${p[0]})" fill="none" stroke="#663300" stroke-width="13"/>${p[3].map((t, i) => `<text x="${(p[1] + p[2]) / 2}" y="${896 + i * 50}" text-anchor="middle" font-size="54" font-weight="800" font-family="Assistant" fill="#0d2f42">${t}</text>`).join('')}</g>`).join('')}<rect x="366" y="822" width="18" height="28" fill="#3b93c9"/>${tap ? PX.map(p => `<rect data-h="${p[0]}" tabindex="0" role="button" aria-label="${UNITS[p[0]].n}" x="${p[1]}" y="440" width="${p[2] - p[1]}" height="525" fill="transparent"/>`).join('') : ''}</svg>`; };
+const strip = (on, tap) => { const z = ++sid; return `<svg class="strip" viewBox="366 440 1440 525" role="${tap ? 'group' : 'img'}" aria-label="חתך של שש יחידות הנוף"><defs>${PX.map(p => `<clipPath id="c${z}_${p[0]}"><rect x="${p[1]}" y="430" width="${p[2] - p[1]}" height="420"/></clipPath>`).join('')}</defs>${PX.map(p => `<g opacity="${on && on !== p[0] ? .34 : 1}"><path d="${PATH}V850H372Z" clip-path="url(#c${z}_${p[0]})" fill="${UNITS[p[0]].c}"/><path d="${PATH}" clip-path="url(#c${z}_${p[0]})" fill="none" stroke="#663300" stroke-width="13"/>${p[3].map((t, i) => `<text x="${(p[1] + p[2]) / 2}" y="${898 + i * 56}" text-anchor="middle" font-size="60" font-weight="800" font-family="Assistant" fill="#0d2f42">${t}</text>`).join('')}</g>`).join('')}<rect x="366" y="822" width="18" height="28" fill="#3b93c9"/>${tap ? PX.map(p => `<rect data-h="${p[0]}" tabindex="0" role="button" aria-label="${UNITS[p[0]].n}" x="${p[1]}" y="440" width="${p[2] - p[1]}" height="525" fill="transparent"/>`).join('') : ''}</svg>`; };
 const taps = (root, f) => $$('[data-h]', root).forEach(b => { b.onclick = () => f(b.dataset.h); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(b.dataset.h); } }; });
 /* הסיכום נפתח במקום השאלה, מתחת למפה, והשאלה נשמרת כמו שהייתה */
 function help(tab = 'u', on) {
@@ -136,7 +137,7 @@ function write(key, P, done) {
     const t = T.value.replace(/[״"'׳]/g, '').replace(/[-־]/g, ' ').replace(/\s+/g, ' ').trim(), ok = r => typeof r === 'function' ? r(t) : r.test(t), has = P.need.filter(n => ok(n[1])), no = P.need.filter(n => !ok(n[1])), bad = P.bad.filter(b => ok(b[0]));
     if (t.split(' ').length < 3) bad.unshift([0, 'כתבו משפט שלם.']);
     const end = (r, x) => { T.disabled = true; C.remove(); $('#alt')?.remove(); done(T.value.trim(), r, x); };
-    if (!no.length && !bad.length) return end(q.miss, `יש במשפט: ${P.need.map(n => n[0]).join(', ')}. ${P.ok}`);
+    if (!no.length && !bad.length) return end(q.miss, `יש במשפט: ${P.need.map(n => n[0]).join(', ')}. ${typeof P.ok === 'function' ? P.ok(t) : P.ok}`);
     q.miss++; q.part = has.length; save();
     /* למי שכתב נכון במילים שהבדיקה לא מכירה: משווים לבד לדוגמה */
     if (!$('#alt')) C.insertAdjacentHTML('afterend', '<button class="ghost" id="alt">כתבתי את זה במילים אחרות</button>');
@@ -299,7 +300,7 @@ function jump(J, key, title, mode, award, then, lab = 'המשך') {
 function practice() {
   const mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), pool = mix([...LANDINGS.map(l => l.jump), ...MORE_JUMPS]).sort((a, b) => S.missU.includes(b.u) - S.missU.includes(a.u)).slice(0, 6);
   let n = 0, hit = 0; const id = Date.now(); const next = () => n < 6 ? jump(pool[n], `p${id}-${n}`, `אימון, צניחה ${n + 1} מתוך 6`, 2, m => { if (!m) hit++; n++; }, () => next()) : end();
-  const end = () => { const old = S.best; S.best = Math.max(old, hit); save(); panel(`${hud('אימון צניחות')}<h2>${hit} מתוך 6 בניסיון ראשון</h2><p class="sub">${hit > old ? 'זה השיא החדש שלכם.' : `השיא שלכם: ${S.best} מתוך 6.`}</p><button class="cta" id="next">סיבוב נוסף</button><button class="ghost" id="hm">למסך הפתיחה</button>`, 2); $('#next').onclick = practice; $('#hm').onclick = home; };
+  const end = () => { const old = S.best; S.best = Math.max(old, hit); save(); panel(`${hud('אימון צניחות')}<h2>${hit} מתוך 6 בניסיון ראשון</h2><p class="sub">${hit > old ? 'זה השיא החדש שלכם.' : `השיא שלכם: ${S.best} מתוך 6.`}</p><button class="cta" id="next">סיבוב נוסף</button><button class="ghost" id="hm2">למסך הפתיחה</button>`, 2); $('#next').onclick = practice; $('#hm2').onclick = home; };
   next();
 }
 
@@ -308,14 +309,14 @@ const cur = () => S.step === 8 ? S.res.length - 1 : S.res.length;
 const ttl = i => `נחיתה ${i + 1} מתוך 6`;
 function land() {
   const i = cur(); if (i >= 6) return final(); const L = LANDINGS[i]; save(); shell();
-  const go = () => { const s = S.step; s === 0 ? jump(L.jump, `${i}j`, ttl(i), L.help, m => { S.pts += (L.jump.id ? [4, 2] : [2, 1])[m] || 0; stat('u', !m); if (m) S.missU.push(L.jump.u); S.step = L.jump.id ? 2 : 1; save(); }, go) : s === 1 ? identify(L, i, go) : s === 2 ? reason(L, i, go) : s < 6 ? task(L, i, s - 3, go) : s === 6 ? sortCard(L, i, go) : s === 7 ? phrase(L, i) : spot(L, i); };
+  const go = () => { const s = S.step; s === 0 ? jump(L.jump, `${i}j`, ttl(i), L.help, m => { S.pts += (L.jump.id ? [6, 3] : [2, 1])[m] || 0; stat('u', !m); if (m) S.missU.push(L.jump.u); S.step = L.jump.id ? 2 : 1; save(); }, go) : s === 1 ? identify(L, i, go) : s === 2 ? reason(L, i, go) : s < 6 ? task(L, i, s - 3, go) : s === 6 ? sortCard(L, i, go) : s === 7 ? phrase(L, i) : spot(L, i); };
   S.step === 0 && S.q.k !== `${i}j` ? fly(L, ttl(i), go) : go();
 }
 const CHECKS = ['', 'צבע, סביבה, שם.', 'שלוש בדיקות: מה הצבע? מה יש מסביב? איזה שם כתוב?'];
 function identify(L, i, go) {
   const U = chipsFor(L.plain); setMap(mapSVG(L.id, 'phys', { pin: M.pin[L.id] }), 1);
   panel(`${hud(ttl(i))}<h2>באיזו יחידת נוף נמצאת הנקודה המסומנת?</h2>${i < 5 ? `<p class="sub">${CHECKS[L.help]}</p>` : ''}<div class="chips">${U.map((u, n) => `<button data-o="${n}">${UNITS[u].n}</button>`).join('')}</div>`, L.help);
-  const end = m => { S.pts += [2, 1][m] || 0; stat('u', !m); if (m) S.missU.push(L.unit); S.step = 2; save(); pts(); };
+  const end = m => { S.pts += [4, 2][m] || 0; stat('u', !m); if (m) S.missU.push(L.unit); S.step = 2; save(); pts(); };
   choose(`${i}i`, U.map(u => [u, u === L.unit]), (t, m) => { end(m); fb(1, `נכון, ${UNITS[L.unit].n}.`, go, 'לנימוק'); }, { onMiss: (n, m) => {
     const t = (L.no && L.no[U[n]]) || UNITS[U[n]].d; if (m < 2) return fb(0, t);
     $$('[data-o]').forEach(b => { b.disabled = true; if (U[+b.dataset.o] === L.unit) b.classList.add('good'); }); end(2); fb(0, `${t} התשובה הנכונה: ${UNITS[L.unit].n}.`, go, 'לנימוק'); } });
@@ -335,7 +336,7 @@ function task(L, i, n, go) {
   const find = (k, m0) => {
     const mk = k === 'clim' || k === 'geol' ? L.id + '_' + k : L.id; setMap(mapSVG(L.id, k, { pin: M.pin[mk] || pin, hot: T.hot }), k === 'phys');
     panel(`${head}<p class="sub">${T.ask}</p>${legend(T)}${T.pick ? optHTML(T.pick, `${i}f${n}`) : ''}${L.ref[k] ? `<p class="ref">באטלס המודפס: ${L.ref[k]}</p>` : ''}${mini()}`, L.help);
-    const end = (t, m, add) => { S.pts += (m0 ? 0 : 1) + (m ? 0 : 1); stat('m', !m0); stat('m', !m); S.got.push([T.t, add || T.add, T.sub, T.note]); S.step = 4 + n; save(); pts(); fb(1, t, go, n < 2 ? 'למשימה הבאה' : 'לתעודת הזהות'); };
+    const end = (t, m, add) => { S.pts += m ? 0 : 1; if (m0) S.mm++; if (n === 2) { if (!S.mm) S.pts++; S.mm = 0; } stat('m', !m0); stat('m', !m); S.got.push([T.t, add || T.add, T.sub, T.note]); S.step = 4 + n; save(); pts(); fb(1, t, go, n < 2 ? 'למשימה הבאה' : 'לתעודת הזהות'); };
     if (T.pick) choose(`${i}f${n}`, T.pick, (t, m) => end(t, m));
     else { const q = Q(`${i}f${n}`); $('svg.map').onclick = ev => { if (!ev.target.closest('.hot') && !$('#next') && !$('.help')) tip('הקישו על אחד העיגולים הלבנים שבמפה.'); }; $$('.hot').forEach(g => {
       const h = T.hot[+g.dataset.i], ring = $('.ring', g), mark = (c, f) => { ring.setAttribute('stroke', c); ring.setAttribute('fill', f); ring.setAttribute('stroke-width', 4); };

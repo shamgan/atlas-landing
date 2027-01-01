@@ -96,7 +96,7 @@ const BAND = [['#46a058', 'מתחת לפני הים'], ['#86c468', '0 עד 100']
 const LIM = [0, 100, 200, 500, 1000, 1500, 2000, 3000, 5000];
 const scaleBar = on => `<div class="scale" aria-hidden="true">${BAND.map((b, i) => `<i style="background:${b[0]}" class="${on && on.includes(i) ? 'on' : ''}">${i ? `<b>${LIM[i - 1]}</b>` : '<em>נמוך<br>מהים</em>'}</i>`).join('')}</div>`;
 const label = ([t, la, lo, c, pos], k) => {
-  const [x, y] = xy(k, la, lo), z = { c: 13, C: 14.5, s: 14, m: 15, r: 12.5, n: 16, p: 16 }[c];
+  const [x, y] = xy(k, la, lo), z = { c: 13.5, C: 14.5, s: 14, m: 15, r: 13.5, n: 16, p: 16 }[c];
   const city = c === 'c' || c === 'C', r = c === 'C' ? 5 : 3.6, below = pos === 'b' || pos === 'B';
   const dx = city && !below ? (pos === 'l' ? -1 : 1) : 0, dy = pos === 'B' ? 27 : below ? (c === 'm' ? 24 : 18) : 4.5;
   const extra = c === 's' || c === 'r' ? 'fill="#1b5f93" font-style="italic"' : c === 'n' ? 'fill="#3b4650" letter-spacing=".3em"' : c === 'm' ? 'letter-spacing=".14em"' : c === 'p' ? 'fill="#5a1a12"' : '';
@@ -111,8 +111,20 @@ function mapSVG(reg, kind, o = {}) {
   if (kind === 'phys' || kind === 'econ') s += P(v.road, '#9a6b10', 2.2) + P(v.road, '#ffdf6b', 1.2);
   if (v.rail && kind !== 'clim') s += P(v.rail, '#b3246b', 1.5) + P(v.rail, '#b3246b', 4, 'stroke-dasharray="3 17"');
   if (kind === 'geol') s += P(v.plate, '#fff', 4.5) + P(v.plate, '#b3261e', 2.4) + (v.volc || []).map(p => `<path d="M0-9 9 7H-9Z" transform="translate(${p})" fill="#b3261e" stroke="#fff" stroke-width="1.500"/>`).join('');
-  if (kind === 'phys' && NUMS) for (let a = 0; a < 49; a++) { const x = 72 + a % 7 * 143, y = 78 + (a / 7 | 0) * 143, m = heightAt(reg, x, y); if (!isNaN(m)) s += `<text class="lb nb" x="${x}" y="${y}" text-anchor="middle" style="font-size:calc(var(--k)*11px);stroke-width:calc(var(--k)*3px)">${m < 0 ? 'מתחת 0' : Math.max(10, Math.round(m / 50) * 50)}</text>`; }
-  (PLACES[k]?.A || []).forEach(a => { const [x, y] = xy(k, a[0], a[1]); s += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g style="transform:scale(var(--k)) rotate(${a[2]}deg)"><path d="M-22-4H6v-8L24 0 6 12V4H-22Z" fill="#0d2f42" stroke="#fff" stroke-width="2"/></g></g>`; });
+  if (kind === 'phys' && NUMS) {
+    /* המספרים מדלגים על שמות, על הנעץ ועל סמלים. בטלפון פיקסל אחד הוא בערך 3 יחידות מפה */
+    const box = L.flatMap(([t, la, lo, c, pos]) => { const [x, y] = xy(k, la, lo), rows = t.split('|'), z = { c: 13.5, C: 14.5, s: 14, m: 15, r: 13.5, n: 16 }[c] || 14, w = Math.max(...rows.map(r => r.length)) * z * (c === 'n' ? 2.5 : c === 'm' ? 2 : 1.65), city = c === 'c' || c === 'C', below = pos === 'b' || pos === 'B', mid = !city || below;
+      return [[mid ? x - w / 2 : pos === 'l' ? x - 30 - w : x - 15, mid ? x + w / 2 : pos === 'l' ? x + 15 : x + 30 + w, y - 45, y + (below ? 65 : 20) + (rows.length - 1) * 45]]; });
+    if (o.pin) box.push([o.pin[0] - 50, o.pin[0] + 50, o.pin[1] - 110, o.pin[1] + 45]);
+    (o.nums || []).forEach(n => { const [a, b] = n.off || [0, -30]; box.push([n.x + a * 3 - 45, n.x + a * 3 + 45, n.y + b * 3 - 45, n.y + b * 3 + 45], [n.x - 25, n.x + 25, n.y - 25, n.y + 25]); });
+    (o.hot || []).forEach(h => { const [x, y] = xy(k, h.la, h.lo); box.push([x - 55, x + 55, y - 55, y + 55]); });
+    for (let a = 0; a < 81; a++) {
+      const x = 60 + a % 9 * 110, y = 60 + (a / 9 | 0) * 110, m = heightAt(reg, x, y), w = m < 0 ? 62 : 40;
+      if ((a % 9 + (a / 9 | 0)) % 2 || isNaN(m) || box.some(b => x + w > b[0] && x - w < b[1] && y + 8 > b[2] && y - 30 < b[3])) continue;
+      s += `<text class="lb nb" x="${x}" y="${y}" text-anchor="middle" style="font-size:calc(var(--k)*11.5px);stroke-width:calc(var(--k)*3px)">${m < 0 ? 'מתחת 0' : Math.max(10, Math.round(m / 50) * 50)}</text>`;
+    }
+  }
+  (PLACES[k]?.A || []).forEach(a => { const [x, y] = xy(k, a[0], a[1]); s += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g style="transform:scale(var(--k)) rotate(${a[2]}deg)"><path d="M${-22 * (a[3] || 1)}-4H6v-8L24 0 6 12V4H${-22 * (a[3] || 1)}Z" fill="#0d2f42" stroke="#fff" stroke-width="2"/></g></g>`; });
   if (o.line) s += o.line;
   s += '<g id="ar"></g>';
   (o.icons || []).forEach(h => { const [x, y] = xy(k, h.la, h.lo); s += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><g style="transform:scale(var(--k))"><circle r="13" fill="#fff" stroke="#0c4a6b" stroke-width="1.500"/><g transform="translate(-9 -9) scale(.75)">${IC[h.i]}</g></g></g>`; });
@@ -158,7 +170,7 @@ function profile(A, B, nums = [], upto = 1) {
   for (let i = 0; i <= N; i++) { const t = i / N; if (t > upto) break; const h = hAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t); d += `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(h).toFixed(1)}`; if (h < 0) sea += `<rect x="${X(t) - 3}" y="${Y(0)}" width="6" height="26" fill="#58aadc"/>`; }
   const clip = d + `L${X(Math.min(1, upto)).toFixed(1)} ${H}L${X(0)} ${H}Z`, b = [[0, 100, 1], [100, 200, 2], [200, 500, 3], [500, 1000, 4], [1000, 1500, 5]];
   return `<svg class="prof" viewBox="0 0 ${W} ${H}" role="img" aria-label="חתך גובה לאורך הקו"><defs><clipPath id="pc"><path d="${clip}"/></clipPath></defs>
-${[200, 500, 1000].map(h => `<path d="M0 ${Y(h)}H${W}" stroke="#9fbccb" stroke-width="2" stroke-dasharray="6 8"/><text x="${W * .79}" y="${Y(h) - 7}" font-size="34" font-weight="700" fill="#2f4f61" stroke="#e9f5fb" stroke-width="7" paint-order="stroke" text-anchor="start" font-family="Assistant">${h} מ'</text>`).join('')}
+${[200, 500, 1000].map(h => `<path d="M0 ${Y(h)}H${W}" stroke="#9fbccb" stroke-width="2" stroke-dasharray="6 8"/><text x="${W * .79}" y="${Y(h) - 7}" font-size="38" font-weight="700" fill="#2f4f61" stroke="#e9f5fb" stroke-width="7" paint-order="stroke" text-anchor="start" font-family="Assistant">${h} מ'</text>`).join('')}
 <g clip-path="url(#pc)"><rect y="${Y(0)}" width="${W}" height="40" fill="${BAND[1][0]}"/>${b.map(r => `<rect y="${Y(r[1])}" width="${W}" height="${Y(r[0]) - Y(r[1]) + 1}" fill="${BAND[r[2]][0]}"/>`).join('')}</g>${sea}<path d="${d}" fill="none" stroke="#5b3512" stroke-width="6" stroke-linejoin="round"/>
 ${nums.map((n, i) => { const h = hAt(A[0] + (B[0] - A[0]) * n.t, A[1] + (B[1] - A[1]) * n.t), x = X(n.t), y = Y(h); return `<g transform="translate(${x} ${y - 32})"><path d="M0 12V30" stroke="#0d2f42" stroke-width="4"/><circle r="25" fill="${n.c || (n.on ? '#cf3a24' : '#fff')}" stroke="#0d2f42" stroke-width="3"/><text y="11" text-anchor="middle" font-size="32" font-weight="800" font-family="Assistant" fill="${n.c || n.on ? '#fff' : '#0d2f42'}">${i + 1}</text></g>`; }).join('')}</svg>`;
 }

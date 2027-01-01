@@ -62,11 +62,11 @@ button{cursor:pointer;touch-action:manipulation}
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
 .mapbox .drop{position:absolute;width:24%;left:50%;top:50%;transform-origin:50% 0;pointer-events:none}
 .skip{position:absolute;inset-inline-end:8px;bottom:8px;background:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;min-height:44px}
-.scale{width:36px;flex:none;display:flex;flex-direction:column-reverse;border:1px solid #fff;position:relative;user-select:none;font:600 12.5px/1 Assistant,sans-serif;color:#0d2f42}
+.scale{width:36px;flex:none;display:flex;flex-direction:column-reverse;border:1px solid #fff;position:relative;user-select:none;font:600 13px/1 Assistant,sans-serif;color:#0d2f42}
 .scale i{font-style:normal;flex:1;position:relative;display:block}
 .scale i b{position:absolute;bottom:-.5em;right:2px;font-weight:700;background:rgba(255,255,255,.82);padding:0 1.5px;border-radius:2px;direction:ltr;z-index:1}
 .scale i.on{outline:4px solid var(--red);z-index:2}
-.scale em{position:absolute;inset:0;display:grid;place-content:center;font-style:normal;font-size:.92em;line-height:1.05;text-align:center;color:#04202e;font-weight:800;direction:rtl}
+.scale em{position:absolute;inset:0;display:grid;place-content:center;font-style:normal;font-size:1em;line-height:1.05;text-align:center;color:#04202e;font-weight:800;direction:rtl}
 .panel{background:var(--paper);padding:10px 16px 20px;display:flex;flex-direction:column;gap:10px;max-width:640px;width:100%;margin:0 auto}
 .hud{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:#3f6073;min-height:32px}
 .hud .sp{flex:1}
@@ -118,7 +118,7 @@ h2{font-size:25px}
 svg .nb{font-family:Assistant,sans-serif;font-weight:700;direction:rtl;fill:#0b2433;stroke:rgba(255,255,255,.75)}
 .tip{animation:gr .25s ease-out}
 /* דף הסיכום */
-.strip{display:block;width:100%;height:auto;background:#e9f5fb;border:1px solid var(--line);border-radius:6px}.strip [data-h]{cursor:pointer}
+.strip{display:block;flex:none;width:100%;height:auto;background:#e9f5fb;border:1px solid var(--line);border-radius:6px}.strip [data-h]{cursor:pointer}
 .panel.helping>*:not(.hud):not(.help){display:none!important}
 .help,.sumpage{display:grid;gap:10px;align-content:start}.help .back{position:sticky;bottom:8px;z-index:2}
 .sumpage{background:#fff;max-width:720px;width:100%;margin:0 auto;padding:18px 16px 24px}.sumpage h1{font-size:34px}
@@ -174,7 +174,7 @@ textarea{width:100%;min-height:84px;border:2px solid var(--line);border-radius:1
  h2{font-size:30px}h2.sm{font-size:24px}
 }
 @media (orientation:landscape) and (min-width:640px) and (max-height:520px){
- .play{grid-template-columns:auto minmax(0,1fr)}.mapcol{padding:8px}.mapbox{width:min(calc(100vh - 16px),50vw)}.scale{width:36px;height:min(calc(100vh - 16px),50vw);font-size:11px}
+ .play{grid-template-columns:auto minmax(0,1fr)}.mapcol{padding:8px}.mapbox{width:min(calc(100vh - 16px),50vw)}.scale{width:36px;height:min(calc(100vh - 16px),50vw);font-size:12.5px}
  .panel{padding:8px 14px;gap:8px;max-width:none}h2{font-size:22px}h2.sm{font-size:19px}
  .home{grid-template-columns:330px minmax(0,1fr)}.hero{min-height:0}.hero h1{font-size:50px;padding-top:14px}.sheet{padding:14px 18px;align-content:start;overflow-y:auto;max-height:100vh}.hero .para{width:100px}
 }
