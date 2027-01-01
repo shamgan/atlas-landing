@@ -92,7 +92,8 @@ const run = f => { const id = ++loop; let t0 = performance.now(); const go = t =
 /* ---------- מפה ---------- */
 let NUMS = 0; /* מספרי גובה על המפה, למי שמתקשה להבדיל בין צבעים */
 const xy = (k, la, lo) => { const w = M.win[k]; return [(lo - w[0]) * w[2], (w[1] - la) * w[3]]; };
-const BAND = [['#46a058', 'מתחת לפני הים'], ['#86c468', '0 עד 100'], ['#aad47c', '100 עד 200'], ['#d4e49e', '200 עד 500'], ['#faf0a0', '500 עד 1000'], ['#fad68c', '1000 עד 1500'], ['#f6ba68', '1500 עד 2000'], ['#f09642', '2000 עד 3000'], ['#e27028', '3000 עד 5000'], ['#ce541e', 'מעל 5000']];
+/* צבעי הגובה: ירוק, ירקרק, צהוב-חום, ומ-1000 מטר חום ברור */
+const BAND = [['#46a058', 'מתחת לפני הים'], ['#86c468', '0 עד 100'], ['#aad47c', '100 עד 200'], ['#d4e49e', '200 עד 500'], ['#ecce74', '500 עד 1000'], ['#be703a', '1000 עד 1500'], ['#ac5c2a', '1500 עד 2000'], ['#984c20', '2000 עד 3000'], ['#843c18', '3000 עד 5000'], ['#6c2e12', 'מעל 5000']];
 const LIM = [0, 100, 200, 500, 1000, 1500, 2000, 3000, 5000];
 const scaleBar = on => `<div class="scale" aria-hidden="true">${BAND.map((b, i) => `<i style="background:${b[0]}" class="${on && on.includes(i) ? 'on' : ''}">${i ? `<b>${LIM[i - 1]}</b>` : '<em>נמוך<br>מהים</em>'}</i>`).join('')}</div>`;
 const label = ([t, la, lo, c, pos], k) => {
@@ -100,7 +101,7 @@ const label = ([t, la, lo, c, pos], k) => {
   const city = c === 'c' || c === 'C', r = c === 'C' ? 5 : 3.6, below = pos === 'b' || pos === 'B';
   const dx = city && !below ? (pos === 'l' ? -1 : 1) : 0, dy = pos === 'B' ? 27 : below ? (c === 'm' ? 24 : 18) : 4.5;
   const extra = c === 's' || c === 'r' ? 'fill="#1b5f93" font-style="italic"' : c === 'n' ? 'fill="#3b4650" letter-spacing=".3em"' : c === 'm' ? 'letter-spacing=".14em"' : c === 'p' ? 'fill="#5a1a12"' : '';
-  const line = t.split('|').map((w, i) => `<text class="lb" ${extra} text-anchor="${dx > 0 ? 'end' : dx < 0 ? 'start' : 'middle'}" style="font-size:calc(var(--k)*${z}px);stroke-width:calc(var(--k)*3px);transform:translate(calc(var(--k)*${dx * 9}px),calc(var(--k)*${dy + i * 15}px))">${esc(w)}</text>`).join('');
+  const line = t.split('|').map((w, i) => `<text class="lb" ${extra} text-anchor="${dx > 0 ? 'end' : dx < 0 ? 'start' : 'middle'}" style="font-size:calc(var(--k)*${z}px);stroke-width:calc(var(--k)*4px);transform:translate(calc(var(--k)*${dx * 9}px),calc(var(--k)*${dy + i * 15}px))">${esc(w)}</text>`).join('');
   return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})">${city ? `<circle style="r:calc(var(--k)*${r}px);stroke-width:calc(var(--k)*1.3px)" fill="${c === 'C' ? '#cf3a24' : '#fff'}" stroke="#16222b"/>` : ''}${line}</g>`;
 };
 function mapSVG(reg, kind, o = {}) {
@@ -109,7 +110,7 @@ function mapSVG(reg, kind, o = {}) {
   const P = (d, c, w, x = '') => d ? `<path d="${d}" fill="none" stroke="${c}" style="stroke-width:calc(var(--k)*${w}px)" stroke-linejoin="round" ${x}/>` : '';
   s += P(v.river, '#2f7fb8', 1.8);
   if (kind === 'phys' || kind === 'econ') s += P(v.road, '#9a6b10', 2.2) + P(v.road, '#ffdf6b', 1.2);
-  if (v.rail && kind !== 'clim') s += P(v.rail, '#b3246b', 1.5) + P(v.rail, '#b3246b', 4, 'stroke-dasharray="3 17"');
+  if (v.rail && kind !== 'clim') s += P(v.rail, '#fff', 3.4) + P(v.rail, '#b3246b', 1.7) + P(v.rail, '#b3246b', 5, 'stroke-dasharray="3 17"');
   if (kind === 'geol') s += P(v.plate, '#fff', 4.5) + P(v.plate, '#b3261e', 2.4) + (v.volc || []).map(p => `<path d="M0-9 9 7H-9Z" transform="translate(${p})" fill="#b3261e" stroke="#fff" stroke-width="1.500"/>`).join('');
   if (kind === 'phys' && NUMS) {
     /* המספרים מדלגים על שמות, על הנעץ ועל סמלים. בטלפון פיקסל אחד הוא בערך 3 יחידות מפה */
@@ -147,9 +148,10 @@ function mapSVG(reg, kind, o = {}) {
 /* יחס בין יחידות המפה לפיקסלים, כדי שתוויות וסמלים יישארו בגודל קריא בכל מסך */
 const kOf = w => (1000 / Math.max(120, w) * (w > 900 ? 1.75 : w > 560 ? 1.35 : 1)).toFixed(3);
 const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--k', kOf(e.contentRect.width))));
+let MAPW = 300; /* רוחב המפה בפיקסלים. הפונקציה fit ב-game.js קובעת אותו */
 const setMap = (html, scale, on) => {
   const c = $('.mapcol'); c.className = 'mapcol'; c.innerHTML = `${scale ? scaleBar(on) : ''}<div class="mapbox">${html}</div>`;
-  const b = $('.mapbox'); b.style.setProperty('--k', kOf(b.clientWidth)); ro.disconnect(); ro.observe(b); return b;
+  const b = $('.mapbox'); b.style.width = MAPW + 'px'; b.style.setProperty('--k', kOf(b.clientWidth)); ro.disconnect(); ro.observe(b); return b;
 };
 /* ---------- רשת גבהים: המשחק יודע מה הגובה בכל מקום במפה ---------- */
 const RAW = {}, RN = 125;
@@ -164,13 +166,14 @@ function heightAt(r, x, y) {
 /* ---------- חתך גובה ---------- */
 const hAt = (x, y) => { const h = heightAt('line', x, y); return isNaN(h) ? -1 : h; };
 function profile(A, B, nums = [], upto = 1) {
-  const W = 1000, H = 330, N = 200, mx = 1500, Y = h => H - 26 - Math.max(0, h) / mx * (H - 60); let d = '', sea = '';
+  const W = 1000, H = 370, N = 200, mx = 1500, Y = h => H - 40 - Math.max(0, h) / mx * (H - 120); let d = '', sea = '';
   /* A בצד ימין (החוף) ו-B בצד שמאל, כמו במפה */
   const flip = A[0] > B[0]; const X = t => flip ? W * (1 - t) : W * t;
-  for (let i = 0; i <= N; i++) { const t = i / N; if (t > upto) break; const h = hAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t); d += `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(h).toFixed(1)}`; if (h < 0) sea += `<rect x="${X(t) - 3}" y="${Y(0)}" width="6" height="26" fill="#58aadc"/>`; }
-  const clip = d + `L${X(Math.min(1, upto)).toFixed(1)} ${H}L${X(0)} ${H}Z`, b = [[0, 100, 1], [100, 200, 2], [200, 500, 3], [500, 1000, 4], [1000, 1500, 5]];
+  for (let i = 0; i <= N; i++) { const t = i / N; if (t > upto) break; const h = hAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t); d += `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(h).toFixed(1)}`; if (h < 0) sea += `<rect x="${X(t) - 3}" y="${Y(0)}" width="6" height="40" fill="#58aadc"/>`; }
+  const clip = d + `L${X(Math.min(1, upto)).toFixed(1)} ${H}L${X(0)} ${H}Z`, b = [[0, 100, 1], [100, 200, 2], [200, 500, 3], [500, 1000, 4], [1000, 1500, 5], [1500, 2000, 6]];
   return `<svg class="prof" viewBox="0 0 ${W} ${H}" role="img" aria-label="חתך גובה לאורך הקו"><defs><clipPath id="pc"><path d="${clip}"/></clipPath></defs>
 ${[200, 500, 1000].map(h => `<path d="M0 ${Y(h)}H${W}" stroke="#9fbccb" stroke-width="2" stroke-dasharray="6 8"/><text x="${W * .79}" y="${Y(h) - 7}" font-size="38" font-weight="700" fill="#2f4f61" stroke="#e9f5fb" stroke-width="7" paint-order="stroke" text-anchor="start" font-family="Assistant">${h} מ'</text>`).join('')}
 <g clip-path="url(#pc)"><rect y="${Y(0)}" width="${W}" height="40" fill="${BAND[1][0]}"/>${b.map(r => `<rect y="${Y(r[1])}" width="${W}" height="${Y(r[0]) - Y(r[1]) + 1}" fill="${BAND[r[2]][0]}"/>`).join('')}</g>${sea}<path d="${d}" fill="none" stroke="#5b3512" stroke-width="6" stroke-linejoin="round"/>
+<text x="${flip ? W - 8 : 8}" y="${H - 9}" font-size="34" font-weight="800" fill="#0d2f42" text-anchor="${flip ? 'start' : 'end'}" font-family="Assistant">0 מ'</text>
 ${nums.map((n, i) => { const h = hAt(A[0] + (B[0] - A[0]) * n.t, A[1] + (B[1] - A[1]) * n.t), x = X(n.t), y = Y(h); return `<g transform="translate(${x} ${y - 32})"><path d="M0 12V30" stroke="#0d2f42" stroke-width="4"/><circle r="25" fill="${n.c || (n.on ? '#cf3a24' : '#fff')}" stroke="#0d2f42" stroke-width="3"/><text y="11" text-anchor="middle" font-size="32" font-weight="800" font-family="Assistant" fill="${n.c || n.on ? '#fff' : '#0d2f42'}">${i + 1}</text></g>`; }).join('')}</svg>`;
 }

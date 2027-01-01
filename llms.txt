@@ -5,7 +5,7 @@
 Hebrew browser game for grade 10 geography students: students parachute to a target on a map, identify and justify the landscape unit (coastal plain, plain, foothills, plateau, mountain, valley), choose the right atlas map, collect physical and human characteristics, and phrase a full answer. Free, no sign-up, no data collection.
 
 ## קישורים
-- [המשחק](https://shamgan.github.io/atlas-landing/): חימום, שש נחיתות, שאלה במבנה בגרות, אימון צניחות, דף סיכום ותעודה עם ציון
+- [המשחק](https://shamgan.github.io/atlas-landing/): חימום, שש נחיתות, שאלה במבנה בגרות, תרגול ישיר של מאפיינים פיזיים ואנושיים, אימון צניחות, דף סיכום ותעודה עם ציון
 
 ## נושאים
 יחידות נוף, מישור חוף, מישור, שפלה, רמה, הר ורכס, עמק נהר, מאפיינים פיזיים, מאפיינים אנושיים, קריאת מפות, סרגל גבהים, אטלס, גאוגרפיה לבגרות
