@@ -6,14 +6,17 @@ const KEY = 'nohatim-atlas-2', LET = ['א', 'ב', 'ג', 'ד'];
 /* ניקוד: כל נחיתה 14 (צניחה 2, זיהוי 4, נימוק 1, מידע במפה 3, בחירת המפות 1, מיון 1, ניסוח 2), שאלת הבגרות 16.
    זיהוי יחידות נוף (צניחה, זיהוי ושאלת הבגרות) שווה 42 מתוך 100: מי שטועה בכולם מאבד יותר מ-40 */
 const LAND_MAX = 14;
-const fresh = () => ({ name: '', mute: 0, warm: 0, step: 0, pts: 0, got: [], res: [], mm: 0, q: { k: '', miss: 0, x: [] }, st: { u: [0, 0], m: [0, 0], s: [0, 0], w: [0, 0] }, missSort: [], missU: [], seed: Math.random() * 1e9 | 0, nums: 0, fin: null, solo: {}, soloIn: 0, best: 0 });
+/* כל משחק יוצא במסלול אחר: סדר המקומות, פקודות הצניחה והחימום. שני המקומות הראשונים הם מאלה שבהם התשובה נבחרת ולא נכתבת */
+const shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), rnd = n => Math.random() * n | 0;
+const route = last => { const f = shuf([0, 1, 2, 3].filter(v => v !== last)).slice(0, 2); return [...f, ...shuf([0, 1, 2, 3, 4, 5].filter(v => !f.includes(v)))]; };
+const fresh = (o = {}) => ({ ord: route(o.ord && o.ord[0]), open: o.open == null ? rnd(3) : (o.open + 1 + rnd(2)) % 3, g: o.g == null ? 0 : o.g + 1, name: '', mute: 0, warm: 0, step: 0, pts: 0, got: [], res: [], mm: 0, q: { k: '', miss: 0, x: [] }, st: { u: [0, 0], m: [0, 0], s: [0, 0], w: [0, 0] }, missSort: [], missU: [], seed: Math.random() * 1e9 | 0, nums: 0, fin: null, solo: {}, soloIn: 0, best: 0 });
 let S = fresh();
-try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.res)) S = { ...S, ...o }; } catch {}
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.res)) S = { ...S, ...(o.ord ? {} : { ord: [0, 1, 2, 3, 4, 5], open: 0 }), ...o }; } catch {}
 /* משחק המאפיינים שומר התקדמות נפרדת, ולא נוגע בציון של המשחק המלא */
-const MAIN = { v: S }; let TR = { ...fresh(), tr: {} };
-try { const o = JSON.parse(localStorage.getItem(KEY + '-m')); if (o && o.tr) TR = { ...TR, ...o }; } catch {}
+const MAIN = { v: S }; let TR = { ...fresh(), tr: {}, dm: {}, seen: [], run: null };
+try { const o = JSON.parse(localStorage.getItem(KEY + '-t')); if (o && o.tr) TR = { ...TR, ...o }; } catch {}
 NUMS = S.nums;
-const save = () => { try { localStorage.setItem(KEY + (S === TR ? '-m' : ''), JSON.stringify(S)); } catch {} };
+const save = () => { try { localStorage.setItem(KEY + (S === TR ? '-t' : ''), JSON.stringify(S)); } catch {} };
 const toMain = () => { if (S !== TR) return; MAIN.v.mute = S.mute; S = MAIN.v; save(); };
 const total = () => S.res.reduce((a, r) => a + r.pts, 0) + (S.fin ? S.fin.pts : 0) + S.pts;
 /* הטעויות נשמרות, כך שרענון של הדף לא מוחק אותן */
@@ -21,6 +24,8 @@ let PQ = {}; /* באימון לא נוגעים בהתקדמות */
 const Q = k => { if (/^p\d/.test(k)) return PQ.k === k ? PQ : PQ = { k, miss: 0, x: [] }; if (S.q.k !== k) { S.q = { k, miss: 0, x: [] }; save(); } return S.q; };
 /* סדר התשובות שונה אצל כל תלמיד, ונשמר גם אחרי רענון */
 const mix = (key, a) => { let s = S.seed; for (const ch of key) s = (s * 31 + ch.charCodeAt(0)) >>> 0; const r = a.map((v, i) => i); for (let i = r.length - 1; i > 0; i--) { s = (s * 1664525 + 1013904223) >>> 0; const j = (s >>> 8) % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+/* הנחיתה במקום ה-i במסלול של המשחק הזה, עם אחת מפקודות הצניחה של האזור */
+const LX = i => { const n = S.ord[i], L = LANDINGS[n], o = [L.jump, ...MORE_JUMPS.filter(j => j.r === L.id && (L.jump.id ? j.u === L.unit : j.u !== L.unit))]; return { ...L, help: i < 3 ? 2 : 1, jump: { ...o[mix('jump' + n, o)[0]], id: L.jump.id } }; };
 const stat = (t, ok) => { S.st[t][1]++; if (ok) S.st[t][0]++; };
 
 /* ---------- צלילים ---------- */
@@ -40,7 +45,7 @@ const snd = { ok: () => { tone(620, .14); tone(930, .2, 'sine', .12, .1); }, no:
 const SPK = m => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z" fill="#0c4a6b"/>${m ? '<path d="m16 9 6 6M22 9l-6 6" stroke="#b3261e" stroke-width="2.400"/>' : '<path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" fill="none" stroke="#0c4a6b" stroke-width="2"/>'}</svg>`;
 const HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3Z" fill="#0c4a6b"/></svg>';
 const QM = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#0c4a6b"/><text x="12" y="17.500" text-anchor="middle" font-size="16" font-weight="800" font-family="Assistant" fill="#fff">?</text></svg>';
-const WIDE = '(min-width:860px),(orientation:landscape) and (min-width:560px) and (max-height:520px)';
+const WIDE = '(orientation:landscape) and (min-width:860px),(orientation:landscape) and (min-width:560px) and (max-height:520px)';
 const hud = t => `<div class="hud"><span>${t}</span><span class="sp"></span><span class="pts">${total()} נק'</span><button id="hm" aria-label="למסך הפתיחה, ההתקדמות נשמרת">${HOME}</button><button id="hlp" aria-label="דף הסיכום">${QM}</button><button id="mute" aria-label="${S.mute ? 'הפעלת צליל' : 'השתקת צליל'}">${SPK(S.mute)}</button></div>`;
 const pts = () => { const h = $('.pts'); if (h) h.textContent = total() + " נק'"; };
 /* ---------- כל מסך נכנס בחלון בלי גלילה ----------
@@ -52,28 +57,30 @@ function fit() {
 }
 function fitPage() {
   const el = app.firstElementChild, H = app.clientHeight, W = app.clientWidth; if (!el) return;
-  const top = W > H ? Math.max(.95, Math.min(1.5, H / 640)) : Math.max(.95, Math.min(1.6, W / 390, H / 690));
+  const top = W > H ? Math.max(.95, Math.min(W / 1000, H / 560)) : Math.max(.95, Math.min(W / 390, H / 690));
   for (let f = top; ; f -= .04) { setF(f); const s = $('.sheet', el), ok = el.scrollHeight <= H + 1 && el.scrollWidth <= W + 1 && (!s || s.scrollHeight <= Math.min(H, s.clientHeight) + 1); if (ok || f < .74) break; }
 }
 function fitPlay() {
   const p = $('.panel'), c = $('.mapcol'), b = $('.mapbox'), H = app.clientHeight, W = app.clientWidth, wide = matchMedia(WIDE).matches;
   const nx = $('.fbwrap #next'), dn = !!nx, wr = !dn && !!$('.fbwrap'); p.classList.toggle('done', dn); p.classList.toggle('wrong', wr); p.classList.remove('scrolls', 'full');
   if (!SC || SC.W !== W || SC.H !== H) SC = { W, H, m: 1e4, f: 9 };
-  const sb = $('.scale'), ex = sb ? sb.offsetWidth + 6 : 0, put = m => { MAPW = Math.round(m); if (b) { b.style.width = MAPW + 'px'; if (sb) sb.style.height = wide ? MAPW + 'px' : ''; } c.classList.toggle('small', m < 260); };
+  const sb = $('.scale'); let ex = sb ? sb.offsetWidth + 6 : 0; const put = m => { MAPW = Math.round(m); if (b) { b.style.width = MAPW + 'px'; if (sb) sb.style.height = wide ? MAPW + 'px' : ''; } c.classList.toggle('small', m < 260); };
   const of = c.classList.contains('off'); c.classList.remove('off');
   if (wide) {
-    const phone = H < 521, big = Math.min(H - (phone ? 12 : 24), W * (phone ? .46 : .56) - ex); put(big);
-    const top = Math.min(SC.f, Math.max(.95, Math.min(1.6, H / 540, (W - big) / 440)));
+    const phone = H < 521, fs = phone ? 12.5 : Math.max(13, Math.min(40, H / 50)); if (sb) { sb.style.fontSize = fs + 'px'; sb.style.width = fs * 2.8 + 'px'; ex = sb.offsetWidth + 6; }
+    const big = Math.min(H - (phone ? 12 : 24), W * (phone ? .46 : .56) - ex); put(big);
+    const top = Math.min(SC.f, Math.max(.95, Math.min(H / 450, (W - big - ex) / 400)));
     /* במסך רחב ונמוך: אם השאלה לא נכנסת ליד המפה, והמפה לא נחוצה לה, השאלה מקבלת את כל הרוחב */
     const fits = (lo, full) => { c.classList.toggle('off', full); p.classList.toggle('full', full); for (let f = top; f > lo; f -= .03) { setF(f); if (p.scrollHeight <= H + 1 && p.scrollWidth <= p.clientWidth + 1) { if (!dn && !wr) SC.f = f; return true; } } return false; };
     const gone = c.classList.contains('gone'), free = c.classList.contains('loose') || $('.help');
     if (gone || free && SC.full || !fits(free ? .8 : .69, false)) { if (gone || free) { SC.full = 1; if (!fits(.69, true)) p.classList.add('scrolls'); } else if (!phone || ![.38, .31].some(s => { put(Math.min(big, W * s - ex)); return fits(.69, false); })) p.classList.add('scrolls'); }
     return;
   }
+  if (sb) { const fs = W < 600 ? 0 : Math.min(40, W / 46); sb.style.fontSize = fs ? fs + 'px' : ''; sb.style.width = fs ? fs * 2.8 + 'px' : ''; ex = sb.offsetWidth + 6; }
   const nat = () => { p.style.flex = 'none'; const h = p.offsetHeight; p.style.flex = ''; return h; }, Mw = W - 16 - ex, loose = c.classList.contains('loose');
-  const top = Math.min(SC.f, Math.max(.95, Math.min(1.6, W / 390, H / 690))), low = .8; let f, P, m = -1;
+  const top = Math.min(SC.f, Math.max(.95, Math.min(W / 390, H / 690))), low = .8; let f, P, m = -1;
   const sig = `${top}|${dn}|${wr}|${ex}|${!!$('.help')}`; if (SC.sig === sig && SC.P === nat()) { c.classList.toggle('off', of); return; }
-  for (const t of [.47, .4, .33, .26]) { for (f = top; f >= low - .001; f -= .04) { setF(f); P = nat(); const r = H - P - 16; if (r >= Math.min(Mw, t * H)) { m = Math.min(Mw, r); break; } } if (m > 0) break; }
+  for (const [t, lo] of (W < 600 ? [] : [.47, .4, .33].map(t => [t, top * .82])).concat([.47, .4, .33, .26].map(t => [t, low]))) { for (f = top; f >= lo - .001; f -= .04) { setF(f); P = nat(); const r = H - P - 16; if (r >= Math.min(Mw, t * H)) { m = Math.min(Mw, r); break; } } if (m > 0) break; }
   if (m < 0) {
     for (f = top; f >= low - .001; f -= .04) { setF(f); P = nat(); if (loose ? P <= H : H - P - 16 >= 130) break; }
     if (f < low) { f = low; setF(f); P = nat(); } m = Math.min(Mw, H - P - 16);
@@ -198,17 +205,17 @@ function write(key, P, done) {
 function home() {
   loop++; toMain(); const n = S.res.length, started = S.warm || n || S.step, done = S.fin && S.fin.done;
   app.innerHTML = `<div class="home"><div class="hero"><h1>נוחתים באטלס</h1><p><b>מטרת המשחק: לימוד של יחידות נוף באטלס, ושל המאפיינים הפיזיים והאנושיים שלהן.</b></p><p class="how">צונחים בשש נקודות בעולם, מזהים, מוצאים במפות ומנסחים תשובה.</p><div class="para">${(typeof DROP !== 'undefined' && DROP.hero()) || PARA}</div></div>
-<div class="sheet">${started ? `<div class="stamps" aria-label="הנחיתות שלי">${LANDINGS.map((l, i) => S.res[i] ? `<button data-c="${i}" class="${UNITS[l.unit].k ? 'dk' : ''}" style="background:${UNITS[l.unit].c};border-color:${UNITS[l.unit].c}" aria-label="תעודת הזהות של ${esc(l.full || l.place)}">${S.res[i].pts}</button>` : `<span>${i + 1}</span>`).join('')}</div>` : ''}
+<div class="sheet">${started ? `<div class="stamps" aria-label="הנחיתות שלי">${S.ord.map((n, i) => [LX(i), i]).map(([l, i]) => S.res[i] ? `<button data-c="${i}" class="${UNITS[l.unit].k ? 'dk' : ''}" style="background:${UNITS[l.unit].c};border-color:${UNITS[l.unit].c}" aria-label="תעודת הזהות של ${esc(l.full || l.place)}">${S.res[i].pts}</button>` : `<span>${i + 1}</span>`).join('')}</div>` : ''}
 <div class="nm"><label for="nm">שם לתעודה</label><input id="nm" maxlength="40" autocomplete="off" placeholder="לא חובה" value="${esc(S.name)}"></div>
 <button class="cta" id="go">${done ? 'לתעודה שלי' : n >= 6 ? 'לשאלת הבגרות' : S.warm ? `ממשיכים לנחיתה ${Math.min(6, n + 1)}` : 'למשחק המלא'}</button>
 <div class="direct"><b>או ישר אל:</b><button class="sec" id="trt">מאפיינים</button><button class="sec" id="prac">צניחות</button><button class="sec" id="sum">דף הסיכום</button></div>
 <p class="credit">המשחק נבנה ופותח על ידי נדב שמגר בעזרת בינה מלאכותית</p>
-<div class="links"><button class="ghost" id="abt">על המשחק</button>${started ? '<button class="ghost" id="re">התחלה מחדש</button>' : ''}</div></div></div>`;
+<div class="links"><button class="ghost" id="abt">על המשחק</button>${started ? '<button class="ghost" id="re">משחק חדש</button>' : ''}</div></div></div>`;
   $('#nm').oninput = e => { S.name = e.target.value; save(); };
   $('#go').onclick = () => { snd.flip(); done ? cert() : !S.warm ? warm() : n >= 6 ? final() : land(); };
   $('#trt').onclick = traits; $('#prac').onclick = practice; $('#sum').onclick = () => summary(); $('#abt').onclick = about;
   $$('[data-c]').forEach(b => b.onclick = () => { shell(); idCard(+b.dataset.c, home, 'חזרה'); });
-  const re = $('#re'); if (re) re.onclick = () => { if (re.dataset.y) { if (Date.now() - re.dataset.y < 700) return; const { name, mute, best, nums } = S; S = MAIN.v = { ...fresh(), name, mute, best, nums }; save(); home(); } else { re.dataset.y = Date.now(); re.textContent = 'למחוק הכול? לחצו שוב'; } };
+  const re = $('#re'); if (re) re.onclick = () => { if (re.dataset.y) { if (Date.now() - re.dataset.y < 700) return; const { name, mute, best, nums } = S; S = MAIN.v = { ...fresh(S), name, mute, best, nums }; save(); home(); } else { re.dataset.y = Date.now(); re.textContent = 'למחוק ולצאת במסלול חדש? לחצו שוב'; } };
   fit(); const hero = $('.hero'); hero.prepend(globe.cv); globe.cv.style.opacity = 1;
   const put = () => { const w = hero.clientWidth, h = hero.clientHeight, p = $$('.hero p').filter(x => x.offsetHeight).pop(), top = p.offsetTop + p.offsetHeight + 12, r = w > h ? Math.max(h * .3, Math.min(w * .42, (h - top) * .72)) : w * .52; globe.set({ R: r * 2 / Math.min(w, h), cx: w > h ? .5 : .55, cy: 1 - (top + r) / h }); };
   globe.wait.then(ok => { if (!$('.hero')) return; if (!ok) { hero.style.background = `#58aadc url(${M.img.globe}) 55% 100%/260% no-repeat`; globe.cv.remove(); return; } put(); globe.set({ lon: .55, lat: .42 }); globe.draw(); if (!calm) run(t => { if (!$('.hero')) return false; put(); globe.set({ lon: .55 + t * .05, lat: .42 }); globe.draw(); }); });
@@ -222,42 +229,51 @@ function about() {
   $('#nb').onchange = e => { NUMS = S.nums = +e.target.checked; save(); }; $('.back').onclick = home; fit();
 }
 
-/* ---------- משחק ישיר: מאפיינים של יחידות הנוף ---------- */
-const TMAX = 5;
+/* ---------- משחק ישיר: מאפיינים של יחידות הנוף ----------
+   בוחרים תחום (פיזי או אנושי) או יחידת נוף. התחום כתוב בכל מסך, ליד השאלה */
+const TMAX = 6, DN = { p: 'מאפיינים פיזיים', h: 'מאפיינים אנושיים' }, DD = { p: 'טבעי, ללא מעורבות האדם', h: 'מעשה ידי האדם' };
+const DL = { p: 'גובה, מחצבים, נהרות, אקלים, גיאולוגיה', h: 'התיישבות, תחבורה, ניצול נהרות, פעילות כלכלית' };
 function traits() {
-  loop++; if (S !== TR) { TR.mute = S.mute; MAIN.v = S; S = TR; } enter(); const n = Object.keys(S.tr).length, sum = Object.values(S.tr).reduce((a, r) => a + r.pts, 0);
-  app.innerHTML = `<div class="page"><h1>מאפיינים של יחידות נוף</h1><p>בחרו יחידת נוף. מוצאים לה שלושה מאפיינים במפות, וממיינים: פיזי או אנושי.${n ? ` <b>${n === 6 ? 'סיימתם את כל היחידות' : `עד עכשיו ${n} מתוך 6 יחידות`}, ${sum} נקודות מתוך ${n * TMAX}.</b>` : ''}</p><div class="tiles">${LANDINGS.map((l, i) => { const U = UNITS[l.unit], r = S.tr[i]; return `<button class="tile ${U.k ? 'dk' : ''}" data-u="${i}" style="background:${U.c}"><b>${U.n}</b><span>${esc(l.place)}</span>${r ? `<em>${r.pts} מתוך ${TMAX}</em>` : S.at === i && S.step > 2 ? '<em>באמצע</em>' : ''}</button>`; }).join('')}</div><button class="sec" id="mixq">מיון מהיר: פיזי או אנושי?</button><button class="ghost back">למסך הפתיחה</button></div>`;
-  $$('[data-u]').forEach(b => b.onclick = () => { snd.flip(); traitRun(+b.dataset.u); }); $('#mixq').onclick = quick; $('.back').onclick = home; fit();
+  loop++; if (S !== TR) { TR.mute = S.mute; MAIN.v = S; S = TR; } enter(); const mid = (m, k) => S.run && S.run.mode === m && S.run.key === k && S.run.at;
+  app.innerHTML = `<div class="page"><h1>מאפיינים של יחידות נוף</h1><p class="q"><b>באיזה תחום תרצו לשחק?</b></p><div class="doms">${['p', 'h'].map(d => `<button class="dom ${d}" data-d="${d}"><b>${DN[d]}</b><span>${DD[d]}</span><small>${DL[d]}</small>${mid('d', d) ? '<em>באמצע</em>' : S.dm[d] ? `<em>השיא: ${S.dm[d]} מתוך 10</em>` : ''}</button>`).join('')}</div><p class="q"><b>או לפי יחידת נוף, בשני התחומים</b></p><div class="tiles">${LANDINGS.map((l, i) => { const U = UNITS[l.unit], r = S.tr[i]; return `<button class="tile ${U.k ? 'dk' : ''}" data-u="${i}" style="background:${U.c}"><b>${U.n}</b><span>${esc(l.place)}</span>${mid('u', i) ? '<em>באמצע</em>' : r ? `<em>${r.pts} מתוך ${TMAX}</em>` : ''}</button>`; }).join('')}</div><button class="sec" id="mixq">מיון מהיר: פיזי או אנושי?</button><button class="ghost back">למסך הפתיחה</button></div>`;
+  $$('[data-d]').forEach(b => b.onclick = () => { snd.flip(); domRun(b.dataset.d); }); $$('[data-u]').forEach(b => b.onclick = () => { snd.flip(); traitRun(+b.dataset.u); }); $('#mixq').onclick = quick; $('.back').onclick = home; fit();
 }
-function traitRun(i) {
-  const L = { ...LANDINGS[i], help: 2 }; shell(); if (S.at !== i || S.step < 3 || S.step > 6) Object.assign(S, { at: i, step: 3, got: [], pts: 0, mm: 0, q: { k: '', miss: 0, x: [] } }); save();
-  const go = () => S.step < 6 ? task(L, i, S.step - 3, go) : S.step === 6 ? sortCard(L, i, go) : end();
-  const end = () => { const r = { pts: S.pts, got: S.got }; if (!S.tr[i] || S.tr[i].pts <= r.pts) S.tr[i] = r; Object.assign(S, { step: 0, got: [], pts: 0, missSort: [] }); save(); idCard(i, traits, 'ליחידת נוף נוספת', r); };
-  go();
+const trun = (mode, key, list) => { const o = S.run; if (!(o && o.mode === mode && o.key === key && o.at < o.list.length)) S.run = { mode, key, list: list(), at: 0, pts: 0, got: [], id: rnd(1e9) }; S.pts = S.run.pts; save(); shell();
+  const go = () => { const r = S.run; if (r.at >= r.list.length) return tend(r); const [i, n] = r.list[r.at]; task({ ...LANDINGS[i], help: 2, run: r }, i, n, go); }; go(); };
+/* יחידת נוף אחת: קודם המאפיינים הפיזיים ואחריהם האנושיים */
+const traitRun = i => trun('u', i, () => ['p', 'h'].flatMap(d => shuf(LANDINGS[i].tasks.map((t, n) => [i, n]).filter(v => LANDINGS[i].tasks[v[1]].t === d))));
+/* תחום אחד: חמישה מאפיינים ממקומות שונים, קודם אלה שעוד לא הופיעו */
+const domRun = d => trun('d', d, () => { const all = shuf(LANDINGS.flatMap((l, i) => l.tasks.map((t, n) => [i, n, t.t])).filter(v => v[2] === d)), k = v => v[0] + '.' + v[1], nw = all.filter(v => !S.seen.includes(k(v))), pick = [...nw, ...all.filter(v => S.seen.includes(k(v)))].slice(0, 5); if (nw.length < 6) S.seen = S.seen.filter(s => !all.some(v => k(v) === s)); S.seen.push(...pick.map(k)); return shuf(pick).map(v => [v[0], v[1]]); });
+function tend(r) {
+  S.run = null; S.pts = r.pts; const d = r.key;
+  if (r.mode === 'u') { const o = { pts: r.pts, got: r.got }; if (!S.tr[d] || S.tr[d].pts <= o.pts) S.tr[d] = o; save(); return idCard(d, traits, 'ליחידת נוף נוספת', o); }
+  S.dm[d] = Math.max(S.dm[d] || 0, r.pts); save(); const x = d === 'p' ? 'h' : 'p';
+  $('.mapcol').classList.add('loose', 'gone'); panel(`${hud(DN[d])}<h2>${r.pts} מתוך ${r.list.length * 2} נקודות</h2><div class="domb ${d}"><b>${DN[d]}</b><span>${DD[d]}</span></div><ul class="tr ${d}">${r.got.map(v => `<li><b>${UNITS[LANDINGS[v[4]].unit].n}:</b> ${v[1]}. <small>${v[2]}, ${esc(LANDINGS[v[4]].place)}</small></li>`).join('')}</ul><button class="cta end" id="next">סיבוב נוסף, מאפיינים אחרים</button><button class="sec" id="oth">עכשיו ${DN[x]}</button><button class="ghost" id="bk">לבחירה אחרת</button>`, 2);
+  $('#next').onclick = () => domRun(d); $('#oth').onclick = () => domRun(x); $('#bk').onclick = traits;
 }
 /* ארבעה מאפיינים אקראיים מכל היחידות, כל פעם אחרים */
 function quick() {
   const all = LANDINGS.flatMap(l => l.tasks.map(t => [t.t, t.add || t.hot?.find(h => h.ok)?.add, t.sub, t.note, UNITS[l.unit].n])).filter(x => x[1]), pool = all.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]).slice(0, 4);
-  shell(); setMap('', 0); $('.mapcol').classList.add('loose', 'gone'); panel(`${hud('מיון מהיר, בלי ניקוד')}<h2>פיזי או אנושי?</h2><p class="sub">פיזי: טבעי, ללא מעורבות האדם. אנושי: מעשה ידי האדם.</p>`, 2); Q('quick' + Math.random());
+  S.pts = 0; shell(); setMap('', 0); $('.mapcol').classList.add('loose', 'gone'); panel(`${hud('מיון מהיר, בלי ניקוד')}<h2>פיזי או אנושי?</h2><p class="sub">פיזי: טבעי, ללא מעורבות האדם. אנושי: מעשה ידי האדם.</p>`, 2); Q('quick' + Math.random());
   rows(pool.map(g => ({ t: g[1], o: ['פיזי', 'אנושי'], a: g[0] === 'p' ? 0 : 1, n: `מאפיין ${g[0] === 'p' ? 'פיזי' : 'אנושי'} (${g[2]}). ${g[3]}` })), 'לבדיקה', ok => { const k = ok.filter(Boolean).length; fb(k === ok.length ? 1 : 2, k === ok.length ? 'כל המאפיינים במקומם.' : `${k} מתוך ${ok.length} במקומם.`, quick, 'עוד סיבוב'); }, 'ph');
 }
 
 /* ---------- חימום ---------- */
 function warm() {
-  loop++; shell(); const A = xy('line', ...WARM.a), B = xy('line', ...WARM.b), st = [WARM.show, ...WARM.stops], done = []; let cur = 0;
+  loop++; shell(); const rid = S.open === 2, w = WARMS[S.open % 2], mr = rid ? LX(0).id : w.r, A = xy(w.r, ...w.a), B = xy(w.r, ...w.b), st = [w.show, ...w.stops], done = []; let cur = 0; PR = w.r;
   const pt = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
   const ln = (a, b) => `<path d="M${a}L${b}" stroke="#fff" style="stroke-width:calc(var(--k)*6px)" stroke-linecap="round"/><path d="M${a}L${b}" stroke="#cf3a24" style="stroke-width:calc(var(--k)*3px)" stroke-linecap="round"/>`;
   const col = i => done[i] && '#0c4a6b';
-  const paint = (u, all) => setMap(mapSVG('line', 'phys', { line: ln(A, pt(u)), nums: all ? st.map((s, i) => { const [x, y] = pt(s.t); return { x, y, off: s.off || [14, -27], on: i === cur, c: col(i) }; }) : [] }), 1);
+  const paint = (u, all) => setMap(mapSVG(w.r, 'phys', { line: ln(A, pt(u)), nums: all ? st.map((s, i) => { const [x, y] = pt(s.t); return { x, y, off: s.off || [14, -27], on: i === cur, c: col(i) }; }) : [] }), 1);
   const nums = () => st.map((s, i) => ({ t: s.t, on: i === cur, c: col(i) }));
   const poster = on => {
-    setMap(mapSVG('line', 'phys'), 1);
-    panel(`${hud('חימום, בלי ניקוד')}<h2>יחידות הנוף בחתך אחד</h2><p class="sub">הקישו על כל יחידה וקראו מה מיוחד בה. הגובה במטרים כתוב בצד ומתחת לשם.</p>${strip(on, 1)}<p class="hd"><b>${on ? UNITS[on].n : 'יחידות נוף'}</b>${on ? UNITS[on].d : 'חלוקה של פני השטח לאזורים בעלי מאפיינים דומים. ים ומדבר אינם יחידות נוף.'}</p><button class="cta" id="st">עכשיו על מפה אמיתית</button>`, 2);
-    taps($('.panel'), poster); $('#st').onclick = show;
+    setMap(mapSVG(mr, 'phys'), 1);
+    panel(`${hud('חימום, בלי ניקוד')}<h2>יחידות הנוף בחתך אחד</h2><p class="sub">הקישו על כל יחידה וקראו מה מיוחד בה. הגובה במטרים כתוב בצד ומתחת לשם.</p>${strip(on, 1)}<p class="hd"><b>${on ? UNITS[on].n : 'יחידות נוף'}</b>${on ? UNITS[on].d : 'חלוקה של פני השטח לאזורים בעלי מאפיינים דומים. ים ומדבר אינם יחידות נוף.'}</p><button class="cta" id="st">${rid ? 'לחידות: מי אני?' : 'עכשיו על מפה אמיתית'}</button>`, 2);
+    taps($('.panel'), poster); $('#st').onclick = rid ? () => who(0) : show;
   };
   const show = () => {
     paint(calm ? 1 : .01, false);
-    panel(`${hud('חימום, בלי ניקוד')}<h2>מתחנו קו על המפה</h2><div id="pf">${profile(A, B, [], calm ? 1 : .01)}</div><p class="sub">הקו יוצא מהאוקיינוס ועולה אל ההרים. החתך מראה את הגובה לאורכו, בצבעים של הסרגל.</p><button class="cta" id="st">איך מזהים יחידת נוף?</button>`, 2);
+    panel(`${hud('חימום, בלי ניקוד')}<h2>מתחנו קו על המפה</h2><div id="pf">${profile(A, B, [], calm ? 1 : .01)}</div><p class="sub">${w.from} החתך מראה את הגובה לאורכו, בצבעים של הסרגל.</p><button class="cta" id="st">איך מזהים יחידת נוף?</button>`, 2);
     $('#st').onclick = model;
     if (!calm) run(t => { if (!$('#pf') || !$('#st')) return false; const u = Math.max(0, Math.min(1, t / 2.4)); $('#pf').innerHTML = profile(A, B, [], u); $$('.mapbox path').filter(p => p.getAttribute('stroke-linecap') === 'round' && p.getAttribute('d').startsWith('M' + A)).forEach(p => p.setAttribute('d', `M${A}L${pt(u)}`)); return u < 1; });
   };
@@ -273,7 +289,7 @@ function warm() {
   };
   const free = () => {
     cur = -1; S.warm = 1; save(); let a = [...A], b = [...B];
-    const box = setMap(mapSVG('line', 'phys', { line: '<g id="fl"></g>' }), 1), svg = $('svg.map', box);
+    const box = setMap(mapSVG(w.r, 'phys', { line: '<g id="fl"></g>' }), 1), svg = $('svg.map', box);
     const h = (p, i) => `<g data-e="${i}" transform="translate(${p})" style="cursor:grab"><g style="transform:scale(var(--k))"><circle r="26" fill="transparent"/><circle r="13" fill="#cf3a24" stroke="#fff" stroke-width="3"/><path d="M-5-3h10M-5 3h10" stroke="#fff" stroke-width="2"/></g></g>`;
     const re = () => { $('#fl').innerHTML = ln(a, b) + h(a, 0) + h(b, 1); const f = $('#pf'); if (f) f.innerHTML = profile(a, b); };
     panel(`${hud('חימום, בלי ניקוד')}<h2>סיימתם את החימום</h2><p class="sub">אפשר לגרור את הקצוות האדומים ולמתוח קו משלכם. בדקו איך כל צבע במפה הופך לגובה בחתך.</p><div id="pf"></div><button class="cta" id="next">לנחיתה הראשונה</button>`, 2);
@@ -282,7 +298,17 @@ function warm() {
     svg.onpointerdown = e => { const p = at(e), d = q => Math.hypot(q[0] - p[0], q[1] - p[1]); g = d(a) < d(b) ? 0 : 1; if (Math.min(d(a), d(b)) > 130) { g = null; return; } svg.setPointerCapture(e.pointerId); };
     svg.onpointermove = e => { if (g == null) return; g ? b = at(e) : a = at(e); re(); }; svg.onpointerup = svg.onpointercancel = () => g = null;
   };
-  poster();
+  /* חידות: שלוש יחידות נוף, רמז אחר רמז */
+  const RD = rid ? shuf(RIDDLES).slice(0, 3) : [];
+  const who = n => {
+    loop++; const [u, cl] = RD[n], U = ['coast', 'low', 'plat', 'mount', 'valley'], fin = n > 1; let k = 1; $('.mapcol').classList.add('loose', 'gone');
+    panel(`${hud('חימום, בלי ניקוד')}<h2>מי אני? חידה ${n + 1} מתוך 3</h2><ol class="clues"></ol><button class="sec" id="more">רמז נוסף</button><div class="chips five" style="--n:2">${U.map((u, i) => `<button data-o="${i}">${UNITS[u].n}</button>`).join('')}</div>`, 2);
+    const draw = () => { $('.clues').innerHTML = cl.slice(0, k).map(t => `<li>${t}</li>`).join(''); const m = $('#more'); if (m && k > 2) m.remove(); }; draw(); $('#more').onclick = () => { k++; snd.flip(); draw(); };
+    choose('w' + n, U.map(x => [x, x === u]), () => { k = 3; draw(); fb(1, `${UNITS[u].n}. ${UNITS[u].d}`, () => { if (!fin) return who(n + 1); S.warm = 1; save(); land(); }, fin ? 'לנחיתה הראשונה' : 'לחידה הבאה'); $('.fb').insertAdjacentHTML('afterend', strip(u)); },
+      { onMiss: i => { k = Math.min(3, k + 1); draw(); fb(0, `${UNITS[U[i]].n}: ${UNITS[U[i]].d}`); } });
+  };
+  /* במשחק חוזר מתחילים ישר מהשאלות */
+  S.q = { k: '', miss: 0, x: [] }; !S.g ? poster() : rid ? who(0) : ask();
 }
 
 /* ---------- טיסה ---------- */
@@ -290,7 +316,7 @@ let last = [32, 35];
 function fly(L, title, then) {
   shell(); const [la, lo] = L.globe, D = Math.PI / 180, a0 = last[0] * D, o0 = last[1] * D; last = [la, lo];
   const b = setMap(`<div class="shot" style="opacity:0;transition:opacity .5s">${mapSVG(L.id, 'phys')}</div>`, 1);
-  const first = !S.res.length, go = () => {
+  const first = !S.res.length && !S.g, go = () => {
     if (calm || !globe.ok) return then(); $('#hlp').disabled = true; let over = 0; const end = () => { if (over) return; over = 1; loop++; then(); };
     b.append(globe.cv); globe.cv.style.opacity = 1; const sk = document.createElement('button'); sk.className = 'skip'; sk.textContent = 'דילוג'; sk.onclick = end; b.append(sk);
     let dl = lo * D - o0, s = 0; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); const E = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
@@ -379,7 +405,7 @@ function practice() {
 const cur = () => S.step === 8 ? S.res.length - 1 : S.res.length;
 const ttl = i => S === TR ? `מאפיינים: ${UNITS[LANDINGS[i].unit].n}` : `נחיתה ${i + 1} מתוך 6`;
 function land() {
-  const i = cur(); if (i >= 6) return final(); const L = LANDINGS[i]; save(); shell();
+  const i = cur(); if (i >= 6) return final(); const L = LX(i); save(); shell();
   const go = () => { const s = S.step; s === 0 ? jump(L.jump, `${i}j`, ttl(i), L.help, m => { S.pts += (L.jump.id ? [6, 3] : [2, 1])[m] || 0; stat('u', !m); if (m) S.missU.push(L.jump.u); S.step = L.jump.id ? 2 : 1; save(); }, go) : s === 1 ? identify(L, i, go) : s === 2 ? reason(L, i, go) : s < 6 ? task(L, i, s - 3, go) : s === 6 ? sortCard(L, i, go) : s === 7 ? phrase(L, i) : spot(L, i); };
   S.step === 0 && S.q.k !== `${i}j` ? fly(L, ttl(i), go) : go();
 }
@@ -403,24 +429,27 @@ const mini = () => S.got.length ? `<div class="mini"><b>מה אספתם:</b> ${S
 const SWATCH = { phys: `linear-gradient(90deg,${[1, 2, 3, 4, 5, 7, 8].map((b, n) => `${BAND[b][0]} ${n * 14.3}% ${(n + 1) * 14.3}%`).join(',')})`, econ: `linear-gradient(90deg,${['#f6cece', '#fade78', '#a8ca8c', '#e8eeba', '#f8c48c'].map((c, n) => `${c} ${n * 20}% ${(n + 1) * 20}%`).join(',')})`, clim: `linear-gradient(90deg,${['#fae860', '#f4b868', '#e8787c', '#92cce8', '#bebebe'].map((c, n) => `${c} ${n * 20}% ${(n + 1) * 20}%`).join(',')})`, geol: 'linear-gradient(100deg,#f6d68c 0 46%,#b3261e 46% 50%,#96c4e2 50%)' };
 const MARK = { phys: '', econ: ic('oil', 22) + ic('car', 22) + ic('dates', 22), clim: '', geol: ic('volc', 22) };
 function task(L, i, n, go) {
-  const T = L.tasks[n], pin = M.pin[L.id], head = `${hud(ttl(i))}<span class="cat">משימה ${n + 1} מתוך 3: ${T.cat}</span><h2>${T.q}</h2>`, ks = Object.keys(MAPS);
+  const T = L.tasks[n], R = L.run, pin = M.pin[L.id], K = R ? `r${R.id}_${R.at}` : i, U = UNITS[L.unit], ks = Object.keys(MAPS);
+  const head = R ? `${hud(`${R.mode === 'd' ? DN[R.key] : `מאפיינים: ${U.n}`}, ${R.at + 1} מתוך ${R.list.length}`)}<div class="domb ${T.t}"><b>מאפיין ${T.t === 'p' ? 'פיזי' : 'אנושי'}</b><span>${DD[T.t]}</span></div><h2><small>${U.n}: ${T.cat}</small>${T.q}</h2>` : `${hud(ttl(i))}<span class="cat">משימה ${n + 1} מתוך 3: ${T.cat}</span><h2>${T.q}</h2>`;
   const find = (k, m0) => {
     const mk = k === 'clim' || k === 'geol' ? L.id + '_' + k : L.id; setMap(mapSVG(L.id, k, { pin: M.pin[mk] || pin, hot: T.hot }), k === 'phys');
-    panel(`${head}<p class="sub">${T.ask}</p>${legend(T)}${T.pick ? optHTML(T.pick, `${i}f${n}`) : ''}${L.ref[k] ? `<p class="ref">באטלס המודפס: ${L.ref[k]}</p>` : ''}${mini()}`, L.help);
-    const end = (t, m, add) => { S.pts += m ? 0 : 1; if (m0) S.mm++; if (n === 2) { if (!S.mm) S.pts++; S.mm = 0; } stat('m', !m0); stat('m', !m); S.got.push([T.t, add || T.add, T.sub, T.note]); S.step = 4 + n; save(); pts(); fb(1, t, go, n < 2 ? 'למשימה הבאה' : 'לתעודת הזהות'); };
-    if (T.pick) choose(`${i}f${n}`, T.pick, (t, m) => end(t, m));
-    else { const q = Q(`${i}f${n}`); $('svg.map').onclick = ev => { if (!ev.target.closest('.hot') && !$('#next') && !$('.help')) tip('הקישו על אחד העיגולים הלבנים שבמפה.'); }; $$('.hot').forEach(g => {
+    panel(`${head}<p class="sub">${T.ask}</p>${legend(T)}${T.pick ? optHTML(T.pick, `${K}f${n}`) : ''}${L.ref[k] ? `<p class="ref">באטלס המודפס: ${L.ref[k]}</p>` : ''}${mini()}`, L.help);
+    const end = (t, m, add) => {
+      if (R) { R.pts += (m ? 0 : 1) + (m0 ? 0 : 1); R.got.push([T.t, add || T.add, T.sub, T.note, i]); R.at++; S.pts = R.pts; save(); pts(); return fb(1, `${t} <b>זה מאפיין ${T.t === 'p' ? 'פיזי' : 'אנושי'}.</b> ${T.note}`, go, R.at < R.list.length ? 'למאפיין הבא' : 'לסיכום'); }
+      S.pts += m ? 0 : 1; if (m0) S.mm++; if (n === 2) { if (!S.mm) S.pts++; S.mm = 0; } stat('m', !m0); stat('m', !m); S.got.push([T.t, add || T.add, T.sub, T.note]); S.step = 4 + n; save(); pts(); fb(1, t, go, n < 2 ? 'למשימה הבאה' : 'לתעודת הזהות'); };
+    if (T.pick) choose(`${K}f${n}`, T.pick, (t, m) => end(t, m));
+    else { const q = Q(`${K}f${n}`); $('svg.map').onclick = ev => { if (!ev.target.closest('.hot') && !$('#next') && !$('.help')) tip('הקישו על אחד העיגולים הלבנים שבמפה.'); }; $$('.hot').forEach(g => {
       const h = T.hot[+g.dataset.i], ring = $('.ring', g), mark = (c, f) => { ring.setAttribute('stroke', c); ring.setAttribute('fill', f); ring.setAttribute('stroke-width', 4); };
       if (q.x.includes(+g.dataset.i)) { g.dataset.d = 1; mark('#b3261e', '#f6c9c5'); }
       const tap = () => { if (g.dataset.d || $('#next') || $('.help')) return; g.dataset.d = 1; if (h.ok) { mark('#0a6a72', '#bdebe8'); end(h.fb, q.miss, h.add); } else { mark('#b3261e', '#f6c9c5'); q.miss++; q.x.push(+g.dataset.i); save(); fb(0, h.fb); } };
       g.onclick = tap; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } };
     }); }
   };
-  if (S.q.k === `${i}f${n}`) return find(S.q.map, S.q.m0);
+  if (S.q.k === `${K}f${n}`) return find(S.q.map, S.q.m0);
   setMap(mapSVG(L.id, 'phys', { pin }), 1);
-  panel(`${head}<p class="sub">באיזו מפה תחפשו?</p><div class="mapcards">${ks.map((k, j) => `<button data-o="${j}"><i style="background:${SWATCH[k]}">${MARK[k]}</i><b>${MAPS[k].n}</b>${L.help === 2 ? `<span>${MAPS[k].d}</span>` : ''}</button>`).join('')}</div>`, L.help);
-  const open = (k, m) => { const q = Q(`${i}f${n}`); q.map = k; q.m0 = m; save(); snd.flip(); find(k, m); };
-  choose(`${i}m${n}`, ks.map(k => [k, T.map.includes(k)]), () => 0, { onMiss: (j, m) => {
+  panel(`${head}<p class="sub">באיזו מפה תחפשו?${R ? '' : ' בסוף תמיינו: פיזי או אנושי.'}</p><div class="mapcards">${ks.map((k, j) => `<button data-o="${j}"><i style="background:${SWATCH[k]}">${MARK[k]}</i><b>${MAPS[k].n}</b>${L.help === 2 ? `<span>${MAPS[k].d}</span>` : ''}</button>`).join('')}</div>`, L.help);
+  const open = (k, m) => { const q = Q(`${K}f${n}`); q.map = k; q.m0 = m; save(); snd.flip(); find(k, m); };
+  choose(`${K}m${n}`, ks.map(k => [k, T.map.includes(k)]), () => 0, { onMiss: (j, m) => {
     if (m < 2) return fb(0, `${MAPS[ks[j]].has} חפשו מפה שמראה ${T.what}.`);
     $$('[data-o]').forEach(b => { if (!T.map.includes(ks[+b.dataset.o])) b.disabled = true; }); fb(0, `${MAPS[ks[j]].has} את המידע הזה מוצאים ב${T.map.map(k => MAPS[k].n).join(' או ב')}. הקישו עליה.`); } });
   $$('[data-o]').forEach(b => { const k = ks[+b.dataset.o]; if (T.map.includes(k)) b.onclick = () => open(k, S.q.miss); });
@@ -431,7 +460,7 @@ function sortCard(L, i, go) {
   panel(`${hud(ttl(i))}<h2>ממלאים את תעודת הזהות</h2><p class="sub">${L.help === 2 ? 'פיזי: טבעי, ללא מעורבות האדם. אנושי: מעשה ידי האדם.' : 'לכל מאפיין בחרו צד: פיזי או אנושי.'}</p>`, 1); Q(`${i}s`);
   rows(S.got.map(g => ({ t: g[1], o: ['פיזי', 'אנושי'], a: g[0] === 'p' ? 0 : 1, n: `מאפיין ${g[0] === 'p' ? 'פיזי' : 'אנושי'} (${g[2]}). ${g[3]}` })), 'לבדיקה', ok => {
     ok.forEach((v, n) => { stat('s', v); if (!v) S.missSort.push(S.got[n]); }); if (ok.every(Boolean)) S.pts++; S.step = 7; save(); pts();
-    fb(ok.every(Boolean) ? 1 : 2, ok.every(Boolean) ? 'שלושת המאפיינים במקומם.' : S === TR ? 'קראו את ההסברים.' : 'קראו את ההסברים. המאפיינים האלה יחזרו לפני שאלת הבגרות.', go, S === TR ? 'לתעודת הזהות' : 'לניסוח תשובה'); }, 'ph');
+    fb(ok.every(Boolean) ? 1 : 2, ok.every(Boolean) ? 'שלושת המאפיינים במקומם.' : 'קראו את ההסברים. המאפיינים האלה יחזרו לפני שאלת הבגרות.', go, 'לניסוח תשובה'); }, 'ph');
 }
 function phrase(L, i) {
   const P = L.phrase, pk = P.map || 'phys'; setMap(mapSVG(L.id, pk, { pin: M.pin[P.map ? L.id + '_' + pk : L.id] || M.pin[L.id] }), pk === 'phys');
@@ -449,7 +478,7 @@ function spot(L, i) {
   $$('[data-n]').forEach(g => g.onclick = () => { if (!$('.help')) $(`[data-o="${g.dataset.n}"]`).click(); });
 }
 function idCard(i, next, lab, r = S.res[i]) {
-  const L = LANDINGS[i], U = UNITS[L.unit]; setMap(mapSVG(L.id, 'phys', { pin: M.pin[L.id] }), 1);
+  const L = S === TR ? LANDINGS[i] : LX(i), U = UNITS[L.unit]; setMap(mapSVG(L.id, 'phys', { pin: M.pin[L.id] }), 1);
   const col = t => r.got.filter(g => g[0] === t).map(g => `<li>${g[1]}</li>`).join('') || '<li>אין</li>';
   panel(`${hud(ttl(i))}<h2>תעודת זהות של יחידת נוף</h2><div class="id"><header class="${U.k ? 'dk' : ''}" style="background:${U.c}"><div><span class="ttl">${U.n}</span><small>${esc(L.full || L.place)}</small></div><strong>${r.pts} מתוך ${r.sent ? LAND_MAX : TMAX}</strong></header><div class="cols"><div class="p"><h3>מאפיינים פיזיים</h3><ul>${col('p')}</ul></div><div class="h"><h3>מאפיינים אנושיים</h3><ul>${col('h')}</ul></div></div>${r.sent ? `<footer>${esc(r.sent)}</footer>` : ''}</div><button class="cta" id="next">${lab}</button>`, 2);
   $('#next').onclick = () => { snd.flip(); next(); };
@@ -514,7 +543,7 @@ async function cert() {
   const rt = SK.map(k => S.st[k[0]][1] ? S.st[k[0]][0] / S.st[k[0]][1] : 1), lo = rt.indexOf(Math.min(...rt));
   T(rt[lo] < .67 ? ADV[SK[lo][0]] : 'זיהוי, מיון וניסוח טובים', 770, '700 40px Assistant', '#0a6a72');
   SK.forEach((k, i) => { const y = 838 + i * 52, [a, b] = S.st[k[0]]; T(k[1], y, '700 32px Assistant', '#0d2f42', W - 90, 'right'); x.fillStyle = '#d9e8f0'; x.beginPath(); x.roundRect(240, y - 24, 400, 26, 13); x.fill(); x.fillStyle = '#0c4a6b'; const w = Math.max(26, 400 * rt[i]); x.beginPath(); x.roundRect(640 - w, y - 24, w, 26, 13); x.fill(); T(`${a} מתוך ${b}`, y, '700 30px Assistant', '#0d2f42', 90, 'left'); });
-  LANDINGS.forEach((l, i) => { const X = W - 200 - i % 3 * 340, Y = 1100 + (i / 3 | 0) * 118, U = UNITS[l.unit], ink = U.k ? '#0d2f42' : '#fff'; x.fillStyle = U.c; x.beginPath(); x.roundRect(X - 155, Y - 46, 310, 100, 14); x.fill(); T(U.n, Y, '700 36px Assistant', ink, X); T(`${(l.full || l.place).split(',')[0]} · ${S.res[i].pts}/${LAND_MAX}`, Y + 37, '600 26px Assistant', ink, X); });
+  S.ord.map((n, i) => LX(i)).forEach((l, i) => { const X = W - 200 - i % 3 * 340, Y = 1100 + (i / 3 | 0) * 118, U = UNITS[l.unit], ink = U.k ? '#0d2f42' : '#fff'; x.fillStyle = U.c; x.beginPath(); x.roundRect(X - 155, Y - 46, 310, 100, 14); x.fill(); T(U.n, Y, '700 36px Assistant', ink, X); T(`${(l.full || l.place).split(',')[0]} · ${S.res[i].pts}/${LAND_MAX}`, Y + 37, '600 26px Assistant', ink, X); });
   let y = 1318; if (so.length) { T('מקום חדש, לבד', y + 20, '700 38px Assistant', '#cf3a24'); y += 74; so.forEach(f => { const t = `${f[1]}: ${S.solo[f[0]].trim()}`; let z = 30; x.font = `600 ${z}px Assistant`; while (x.measureText(t).width > W - 170 && z > 18) x.font = `600 ${--z}px Assistant`; T(t, y, `600 ${z}px Assistant`, '#0d2f42', W - 85, 'right'); y += 50; }); }
   T(`${new Date().toLocaleDateString('he-IL')} · נבנה על ידי נדב שמגר בעזרת בינה מלאכותית`, H - 72, '600 28px Assistant', '#3f6073');
   if (!$('.cert')) return;
@@ -524,6 +553,6 @@ async function cert() {
 }
 
 /* לבדיקות אוטומטיות */
-window.atlasGame = { get S() { return S; }, set(o) { Object.assign(S, o); save(); }, home, warm, land, final, cert, total, practice, traits, traitRun, quick, summary, about, fit, help, jump, judge, area, gridOf, xy };
+window.atlasGame = { get S() { return S; }, set(o) { Object.assign(S, o); save(); }, home, warm, land, final, cert, total, practice, LX, traits, traitRun, domRun, quick, summary, about, fit, help, jump, judge, area, gridOf, xy };
 home();
 }

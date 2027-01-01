@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%230c4a6b'/%3E%3Cpath d='M10 32a22 22 0 0 1 44 0Z' fill='%23cf3a24'/%3E%3Cpath d='M24 32c0-12 3-19 8-22 5 3 8 10 8 22Z' fill='%23fff'/%3E%3Cpath d='M10 32l22 22 22-22M24 32l8 22 8-22' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c4a6b">
-<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="fonts.css?v=562ab11a">
 <style>
 /* כל מסך נכנס בגובה החלון, בלי גלילה. --f הוא גודל הטקסט והרווחים, והמשחק מחשב אותו לכל מסך (הפונקציה fit ב-game.js) */
 :root{--sea:#58aadc;--deep:#0c4a6b;--ink:#0d2f42;--paper:#fff;--tint:#eef7fc;--line:#c4dfee;--red:#cf3a24;--phys:#2f7d3b;--hum:#9c4b00;--ok:#0a6a72;--bad:#b3261e;--yel:#ffd84d;--f:1}
@@ -40,7 +40,7 @@ button{cursor:pointer;touch-action:manipulation}
 .hero p{position:relative;z-index:3;color:#fff;text-align:center;margin:calc(6*var(--u)) auto 0;padding:0 calc(18*var(--u));max-width:23em;font-size:calc(18*var(--u));line-height:1.35;font-weight:700;text-wrap:balance;text-shadow:0 1px 6px rgba(6,45,70,.55)}
 .hero .how{font-size:calc(16*var(--u));font-weight:600;margin-top:calc(3*var(--u))}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
-.hero .para{position:absolute;z-index:2;width:min(25vw,11.8vh,150px);inset-inline-start:5%;bottom:4%;animation:sway 5s ease-in-out infinite;transform-origin:50% 0;filter:drop-shadow(0 12px 8px rgba(8,40,60,.25))}
+.hero .para{position:absolute;z-index:2;width:min(25vw,11.8vh);inset-inline-start:5%;bottom:4%;animation:sway 5s ease-in-out infinite;transform-origin:50% 0;filter:drop-shadow(0 12px 8px rgba(8,40,60,.25))}
 .hero .para img{display:block;width:100%;height:auto}
 @keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(10px)}}
 .sheet{flex:none;background:var(--paper);padding:calc(12*var(--u)) max(calc(18*var(--u)),calc(50vw - calc(300*var(--u)))) calc(10*var(--u));position:relative;z-index:4;display:grid;gap:calc(9*var(--u))}
@@ -64,7 +64,7 @@ button{cursor:pointer;touch-action:manipulation}
 .mapbox svg.map,.mapbox .shot{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
 .mapbox .drop{position:absolute;width:24%;left:50%;top:50%;transform-origin:50% 0;pointer-events:none}
-.dropfx{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:manipulation}.dropfx .skip{padding:0 12px;font-size:15px;background:rgba(255,255,255,.86);border-radius:10px;min-height:44px}.dropfx .skip.far{inset-inline-end:auto;inset-inline-start:8px}
+.dropfx{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:manipulation}.dropfx .skip{padding:0 calc(12*var(--u));font-size:max(15px,calc(15*var(--u)));background:rgba(255,255,255,.86);border-radius:10px;min-height:44px}.dropfx .skip.far{inset-inline-end:auto;inset-inline-start:8px}
 .skip{position:absolute;inset-inline-end:8px;bottom:8px;background:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;min-height:44px}
 .scale{width:36px;flex:none;display:flex;flex-direction:column-reverse;border:1px solid #fff;position:relative;user-select:none;font:600 13px/1 Assistant,sans-serif;color:#0d2f42}
 .scale i{font-style:normal;flex:1;position:relative;display:block;min-height:0}
@@ -79,7 +79,7 @@ button{cursor:pointer;touch-action:manipulation}
 .hud .sp{flex:1}.hud span:first-child{line-height:1.1}
 .hud .pts{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hud button{background:none;border:0;width:max(38px,calc(42*var(--u)));height:max(36px,calc(38*var(--u)));margin:calc(-4*var(--u)) calc(-6*var(--u));display:grid;place-items:center}
-.hud button svg{width:24px;height:24px}
+.hud button svg{width:max(24px,calc(22*var(--u)));height:max(24px,calc(22*var(--u)))}
 h2{font-size:calc(24*var(--u))}h2.sm{font-size:calc(21*var(--u));line-height:1.22}
 .sub{font-size:calc(16.5*var(--u));line-height:1.3}
 .cat{background:var(--deep);color:#fff;border-radius:calc(6*var(--u));padding:calc(1*var(--u)) calc(10*var(--u));font-weight:700;font-size:calc(15.5*var(--u));align-self:flex-start}
@@ -136,6 +136,13 @@ h2{font-size:calc(24*var(--u))}h2.sm{font-size:calc(21*var(--u));line-height:1.2
 .cols>div+div{border-inline-start:2px solid var(--ink)}
 .cols .p h3{background:var(--phys)}.cols .h h3{background:var(--hum)}
 .id footer{border-top:2px solid var(--ink);padding:calc(6*var(--u)) calc(12*var(--u));line-height:1.3}
+/* התחום: פיזי או אנושי, כתוב בפס מלא ליד כל שאלה */
+.domb{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 calc(10*var(--u));color:#fff;border-radius:calc(8*var(--u));padding:calc(4*var(--u)) calc(12*var(--u));line-height:1.25}.domb b{font-size:calc(20*var(--u))}.domb span{font-size:calc(15.5*var(--u));font-weight:600}
+.domb.p{background:var(--phys)}.domb.h{background:var(--hum)}h2 small{display:block;font:700 calc(15.5*var(--u))/1.25 Assistant,sans-serif;color:#3f6073}
+.doms{display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--u));flex:1 1 auto;max-height:calc(230*var(--u))}.dom{border:0;border-radius:calc(12*var(--u));color:#fff;text-align:start;padding:calc(10*var(--u)) calc(13*var(--u));display:flex;flex-direction:column;justify-content:center;gap:calc(3*var(--u));line-height:1.2}
+.dom.p{background:var(--phys)}.dom.h{background:var(--hum)}.dom b{font:400 calc(22*var(--u))/1.1 "Suez One",serif}.dom span{font-size:calc(16*var(--u));font-weight:700}.dom small{font-size:calc(14.5*var(--u));font-weight:600}.dom em,.tile em{font-style:normal}
+.dom em{font-weight:800;font-size:calc(15*var(--u));background:rgba(255,255,255,.92);color:var(--ink);border-radius:calc(6*var(--u));padding:0 calc(7*var(--u));align-self:flex-start}.page .q{line-height:1.2}
+.clues{margin:0;padding:calc(10*var(--u)) calc(34*var(--u)) calc(10*var(--u)) calc(12*var(--u));background:var(--tint);border-radius:calc(10*var(--u));display:grid;gap:calc(6*var(--u));font-size:calc(19*var(--u));font-weight:600;line-height:1.3}
 /* דף הסיכום */
 .strip{display:block;width:100%;height:auto;max-height:42vh;background:#e9f5fb;border:1px solid var(--line);border-radius:6px}.strip [data-h]{cursor:pointer}
 .panel.helping>*:not(.hud):not(.help){display:none!important}
@@ -193,31 +200,31 @@ textarea{width:100%;height:calc(76*var(--u));border:2px solid var(--line);border
 .cert .row2{flex:none;width:min(100%,calc(520*var(--u)));display:grid;grid-template-columns:1fr 1fr;gap:calc(7*var(--u))}.cert .row2 .cta,.cert .row2 p{grid-column:1/-1}
 .cert p{color:#fff;text-align:center;font-weight:600;font-size:calc(15.5*var(--u));line-height:1.25}
 /* מחשב, מקרן וטלפון לרוחב: מפה בצד אחד ושאלה בצד השני */
-@media (min-width:860px),(orientation:landscape) and (min-width:560px) and (max-height:520px){
- .home{flex-direction:row}.hero{flex:1 1 0;order:2;min-height:0}.hero h1{font-size:min(8vw,22vh,110px)}.sheet{width:calc(420*var(--u));max-width:52vw;padding:calc(14*var(--u)) calc(24*var(--u));align-content:center}
- .hero .para{width:min(16vw,28vh,200px);inset-inline-start:9%}
+@media (orientation:landscape) and (min-width:860px),(orientation:landscape) and (min-width:560px) and (max-height:520px){
+ .home{flex-direction:row}.hero{flex:1 1 0;order:2;min-height:0}.hero h1{font-size:min(8vw,22vh)}.sheet{width:calc(420*var(--u));max-width:52vw;padding:calc(14*var(--u)) calc(24*var(--u));align-content:center}
+ .hero .para{width:min(16vw,28vh);inset-inline-start:9%}
  .play{flex-direction:row}.mapcol{align-items:center;padding:12px 14px}.panel{height:100%;padding:calc(8*var(--u)) calc(22*var(--u)) calc(12*var(--u));max-width:calc(600*var(--u));margin:0 auto}
  .done .fbwrap .cta,.panel>.cta:last-child,.panel>.end,.rows .cta,.bld>.cta,.help .back{margin-top:0}.done .fbwrap{flex:none}
  .panel::before,.panel::after{content:"";margin:auto;flex:none}.panel .hud{order:-2}.panel::before{order:-1}
  .panel>.opts,.panel>.chips,.panel>.mapcards,.rows,.bld,.help{flex:none!important}
- .strip,.prof{max-height:none}
+ .strip,.prof{max-height:none}.full .fbwrap .strip,.full>.strip,.full .fb~.strip{max-height:34vh}
  .cert{flex-direction:row;justify-content:center;gap:calc(28*var(--u))}.cert .pic{flex:0 1 auto;width:auto;height:100%;display:grid;align-items:center}.cert img{position:static;max-height:calc(100vh - 24px)}.cert .row2{width:calc(300*var(--u))}
  .tiles{grid-template-columns:repeat(3,1fr);max-height:calc(300*var(--u))}
  .panel.full{max-width:min(100%,calc(980*var(--u)))}.full .rows{display:grid;grid-template-columns:1fr 1fr}.full .rows .cta{grid-column:1/-1}.full .flds{grid-template-columns:repeat(6,1fr)}.full .fld{grid-column:span 2}.full .flds .w:nth-child(n+4){grid-column:span 3}.full .flds .w:nth-child(3){grid-column:span 2}.panel.full:has(.flds){display:grid;grid-template-columns:2fr 1fr;align-content:center;max-width:min(100%,calc(980*var(--u)))}.full:has(.flds)>*{grid-column:1/-1}.full:has(.flds)>.end{grid-column:1;margin:0}.full:has(.flds)>.ghost{grid-column:2}.full:has(.flds)::before,.full:has(.flds)::after{display:none}.full .ck ul{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(26*var(--u))}.full .row{align-content:center}
  .full .help:has(.strip){display:grid;grid-template-columns:1.25fr 1fr;align-items:start;gap:calc(8*var(--u)) calc(16*var(--u))}.full .help:has(.strip)>.tabs,.full .help:has(.strip)>.back{grid-column:1/-1}
 }
-@media (orientation:landscape) and (min-width:560px) and (max-height:520px) and (max-width:859px),(orientation:landscape) and (max-height:520px){.mapcol{padding:6px 8px}.panel{padding:calc(4*var(--u)) calc(12*var(--u)) calc(6*var(--u));gap:calc(6*var(--u))}.sheet{padding:calc(8*var(--u)) calc(16*var(--u));gap:calc(6*var(--u))}.scale{width:34px;font-size:12.5px}.hero .how{display:none}.bld .opts{grid-template-columns:1fr 1fr}.bld .opts .bad{display:none}}
-@media (min-width:1500px) and (min-height:800px){.scale{width:58px;font-size:16px}}
+@media (orientation:landscape) and (min-width:560px) and (max-height:520px) and (max-width:859px),(orientation:landscape) and (max-height:520px){.mapcol{padding:6px 8px}.panel{padding:calc(4*var(--u)) calc(12*var(--u)) calc(6*var(--u));gap:calc(6*var(--u))}.sheet{padding:calc(8*var(--u)) calc(16*var(--u));gap:calc(6*var(--u))}.scale{width:34px;font-size:12.5px}.hero .how{display:none}.bld .opts{grid-template-columns:1fr 1fr}.bld .opts .bad{display:none}.full .fb~.strip,.done .clues,.dom small,#bk{display:none}.strip{max-height:36vh}.page{padding-block:calc(6*var(--u));gap:calc(7*var(--u))}.tile{min-height:calc(44*var(--u));padding-block:calc(3*var(--u))}.dom{padding-block:calc(5*var(--u))}}
+@media (orientation:portrait) and (min-width:600px){.strip{max-height:25vh}}
 </style>
 </head>
 <body>
 <main id="app"><div class="home skel" aria-busy="true"><div class="hero"><h1>נוחתים באטלס</h1><p>טוען את המפות</p></div><div class="sheet"><i></i><i></i><i class="h"></i></div></div></main>
 <div id="live" aria-live="polite" style="position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
-<script src="maps.js"></script>
-<script src="grids.js"></script>
-<script src="content.js"></script>
-<script src="engine.js"></script>
-<script src="drop.js"></script>
-<script src="game.js"></script>
+<script src="maps.js?v=a568542d"></script>
+<script src="grids.js?v=d526f8fe"></script>
+<script src="content.js?v=ae633b47"></script>
+<script src="engine.js?v=1e2a066f"></script>
+<script src="drop.js?v=7d605119"></script>
+<script src="game.js?v=7b18a3f7"></script>
 </body>
 </html>

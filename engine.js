@@ -146,7 +146,7 @@ function mapSVG(reg, kind, o = {}) {
   return `<svg class="map" viewBox="0 0 1000 1000" role="group" aria-label="מפה">${s}</svg>`;
 }
 /* יחס בין יחידות המפה לפיקסלים, כדי שתוויות וסמלים יישארו בגודל קריא בכל מסך */
-const kOf = w => (1000 / Math.max(120, w) * (w > 900 ? 1.75 : w > 560 ? 1.35 : 1)).toFixed(3);
+const kOf = w => (1000 / Math.max(120, w) * (w > 560 ? Math.max(1.35, w / 480) : 1)).toFixed(3);
 const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--k', kOf(e.contentRect.width))));
 let MAPW = 300; /* רוחב המפה בפיקסלים. הפונקציה fit ב-game.js קובעת אותו */
 const setMap = (html, scale, on) => {
@@ -164,16 +164,17 @@ function heightAt(r, x, y) {
   return w ? s / w : NaN;
 }
 /* ---------- חתך גובה ---------- */
-const hAt = (x, y) => { const h = heightAt('line', x, y); return isNaN(h) ? -1 : h; };
+let PR = 'line'; /* האזור שעליו נמתח החתך */
+const hAt = (x, y) => { const h = heightAt(PR, x, y); return isNaN(h) ? NaN : h < 0 ? -200 : h; }; /* NaN ים. יבשה שנמוכה מפני הים (בקעת הירדן) מצוירת מתחת לקו האפס */
 function profile(A, B, nums = [], upto = 1) {
-  const W = 1000, H = 370, N = 200, mx = 1500, Y = h => H - 40 - Math.max(0, h) / mx * (H - 120); let d = '', sea = '';
+  const W = 1000, H = 370, N = 200, mx = 1500, Y = h => H - 40 - (h || 0) / mx * (H - 120); let d = '', sea = '';
   /* A בצד ימין (החוף) ו-B בצד שמאל, כמו במפה */
   const flip = A[0] > B[0]; const X = t => flip ? W * (1 - t) : W * t;
-  for (let i = 0; i <= N; i++) { const t = i / N; if (t > upto) break; const h = hAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t); d += `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(h).toFixed(1)}`; if (h < 0) sea += `<rect x="${X(t) - 3}" y="${Y(0)}" width="6" height="40" fill="#58aadc"/>`; }
+  for (let i = 0; i <= N; i++) { const t = i / N; if (t > upto) break; const h = hAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t); d += `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(h).toFixed(1)}`; if (isNaN(h)) sea += `<rect x="${X(t) - 3}" y="${Y(0)}" width="6" height="40" fill="#58aadc"/>`; }
   const clip = d + `L${X(Math.min(1, upto)).toFixed(1)} ${H}L${X(0)} ${H}Z`, b = [[0, 100, 1], [100, 200, 2], [200, 500, 3], [500, 1000, 4], [1000, 1500, 5], [1500, 2000, 6]];
   return `<svg class="prof" viewBox="0 0 ${W} ${H}" role="img" aria-label="חתך גובה לאורך הקו"><defs><clipPath id="pc"><path d="${clip}"/></clipPath></defs>
-${[200, 500, 1000].map(h => `<path d="M0 ${Y(h)}H${W}" stroke="#9fbccb" stroke-width="2" stroke-dasharray="6 8"/><text x="${W * .79}" y="${Y(h) - 7}" font-size="38" font-weight="700" fill="#2f4f61" stroke="#e9f5fb" stroke-width="7" paint-order="stroke" text-anchor="start" font-family="Assistant">${h} מ'</text>`).join('')}
-<g clip-path="url(#pc)"><rect y="${Y(0)}" width="${W}" height="40" fill="${BAND[1][0]}"/>${b.map(r => `<rect y="${Y(r[1])}" width="${W}" height="${Y(r[0]) - Y(r[1]) + 1}" fill="${BAND[r[2]][0]}"/>`).join('')}</g>${sea}<path d="${d}" fill="none" stroke="#5b3512" stroke-width="6" stroke-linejoin="round"/>
+${[200, 500, 1000].map(h => `<path d="M0 ${Y(h)}H${W}" stroke="#9fbccb" stroke-width="2" stroke-dasharray="6 8"/>`).join('')}
+<g clip-path="url(#pc)"><rect y="${Y(0)}" width="${W}" height="40" fill="${BAND[1][0]}"/>${b.map(r => `<rect y="${Y(r[1])}" width="${W}" height="${Y(r[0]) - Y(r[1]) + 1}" fill="${BAND[r[2]][0]}"/>`).join('')}</g>${sea}<path d="${d}" fill="none" stroke="#5b3512" stroke-width="6" stroke-linejoin="round"/>${[200, 500, 1000].map(h => `<text x="${flip ? W * .79 : W - 8}" y="${Y(h) - 7}" font-size="38" font-weight="700" fill="#2f4f61" stroke="#e9f5fb" stroke-width="7" paint-order="stroke" text-anchor="start" font-family="Assistant">${h} מ'</text>`).join('')}
 <text x="${flip ? W - 8 : 8}" y="${H - 9}" font-size="34" font-weight="800" fill="#0d2f42" text-anchor="${flip ? 'start' : 'end'}" font-family="Assistant">0 מ'</text>
 ${nums.map((n, i) => { const h = hAt(A[0] + (B[0] - A[0]) * n.t, A[1] + (B[1] - A[1]) * n.t), x = X(n.t), y = Y(h); return `<g transform="translate(${x} ${y - 32})"><path d="M0 12V30" stroke="#0d2f42" stroke-width="4"/><circle r="25" fill="${n.c || (n.on ? '#cf3a24' : '#fff')}" stroke="#0d2f42" stroke-width="3"/><text y="11" text-anchor="middle" font-size="32" font-weight="800" font-family="Assistant" fill="${n.c || n.on ? '#fff' : '#0d2f42'}">${i + 1}</text></g>`; }).join('')}</svg>`;
 }
