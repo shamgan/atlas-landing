@@ -203,7 +203,10 @@ function write(key, P, done) {
 
 /* ---------- פתיחה ---------- */
 function home() {
-  loop++; toMain(); const n = S.res.length, started = S.warm || n || S.step, done = S.fin && S.fin.done;
+  loop++; toMain();
+  /* כל עוד לא נחתו אפילו פעם אחת, כל כניסה מהמסך הזה יוצאת למסלול אחר */
+  if (!S.res.length && !S.step && !S.pts && !S.q.miss && !S.fin) { const f = fresh(S); S.ord = f.ord; S.open = f.open; S.seed = f.seed; }
+  const n = S.res.length, started = S.warm || n || S.step, done = S.fin && S.fin.done;
   app.innerHTML = `<div class="home"><div class="hero"><h1>נוחתים באטלס</h1><p><b>מטרת המשחק: לימוד של יחידות נוף באטלס, ושל המאפיינים הפיזיים והאנושיים שלהן.</b></p><p class="how">צונחים בשש נקודות בעולם, מזהים, מוצאים במפות ומנסחים תשובה.</p><div class="para">${(typeof DROP !== 'undefined' && DROP.hero()) || PARA}</div></div>
 <div class="sheet">${started ? `<div class="stamps" aria-label="הנחיתות שלי">${S.ord.map((n, i) => [LX(i), i]).map(([l, i]) => S.res[i] ? `<button data-c="${i}" class="${UNITS[l.unit].k ? 'dk' : ''}" style="background:${UNITS[l.unit].c};border-color:${UNITS[l.unit].c}" aria-label="תעודת הזהות של ${esc(l.full || l.place)}">${S.res[i].pts}</button>` : `<span>${i + 1}</span>`).join('')}</div>` : ''}
 <div class="nm"><label for="nm">שם לתעודה</label><input id="nm" maxlength="40" autocomplete="off" placeholder="לא חובה" value="${esc(S.name)}"></div>
