@@ -92,7 +92,7 @@ let HM = 2; const CLOSED = { 1: 'נסו קודם לבד. הסיכום ייפתח
 const hold = e => { e.style.pointerEvents = 'none'; setTimeout(() => e.style.pointerEvents = '', 420); };
 const panel = (html, mode) => {
   if (mode != null) HM = mode; const p = $('.panel'); SC = null; p.className = 'panel'; p.innerHTML = html; $('#hm').onclick = () => S === TR ? traits() : home(); hold(p);
-  $('#mute').onclick = e => { S.mute = +!S.mute; save(); const m = e.currentTarget; m.innerHTML = SPK(S.mute); m.setAttribute('aria-label', S.mute ? 'הפעלת צליל' : 'השתקת צליל'); };
+  $('#mute').onclick = e => { S.mute = +!S.mute; save(); if (S.mute && typeof DROP !== 'undefined') DROP.hush(); const m = e.currentTarget; m.innerHTML = SPK(S.mute); m.setAttribute('aria-label', S.mute ? 'הפעלת צליל' : 'השתקת צליל'); };
   $('#hlp').onclick = () => { if ($('.help')) return $('.back').click(); HM === 2 || (HM === 1 && (S.q.miss || $('#next'))) ? help() : tip(CLOSED[HM]); };
   const h = $('h2', p); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
   fit();
@@ -197,7 +197,7 @@ function write(key, P, done) {
 /* ---------- פתיחה ---------- */
 function home() {
   loop++; toMain(); const n = S.res.length, started = S.warm || n || S.step, done = S.fin && S.fin.done;
-  app.innerHTML = `<div class="home"><div class="hero"><h1>נוחתים באטלס</h1><p><b>מטרת המשחק: לימוד של יחידות נוף באטלס, ושל המאפיינים הפיזיים והאנושיים שלהן.</b></p><p class="how">צונחים בשש נקודות בעולם, מזהים, מוצאים במפות ומנסחים תשובה.</p><div class="para">${PARA}</div></div>
+  app.innerHTML = `<div class="home"><div class="hero"><h1>נוחתים באטלס</h1><p><b>מטרת המשחק: לימוד של יחידות נוף באטלס, ושל המאפיינים הפיזיים והאנושיים שלהן.</b></p><p class="how">צונחים בשש נקודות בעולם, מזהים, מוצאים במפות ומנסחים תשובה.</p><div class="para">${(typeof DROP !== 'undefined' && DROP.hero()) || PARA}</div></div>
 <div class="sheet">${started ? `<div class="stamps" aria-label="הנחיתות שלי">${LANDINGS.map((l, i) => S.res[i] ? `<button data-c="${i}" class="${UNITS[l.unit].k ? 'dk' : ''}" style="background:${UNITS[l.unit].c};border-color:${UNITS[l.unit].c}" aria-label="תעודת הזהות של ${esc(l.full || l.place)}">${S.res[i].pts}</button>` : `<span>${i + 1}</span>`).join('')}</div>` : ''}
 <div class="nm"><label for="nm">שם לתעודה</label><input id="nm" maxlength="40" autocomplete="off" placeholder="לא חובה" value="${esc(S.name)}"></div>
 <button class="cta" id="go">${done ? 'לתעודה שלי' : n >= 6 ? 'לשאלת הבגרות' : S.warm ? `ממשיכים לנחיתה ${Math.min(6, n + 1)}` : 'למשחק המלא'}</button>
@@ -351,11 +351,13 @@ function jump(J, key, title, mode, award, then, lab = 'המשך') {
   svg.onpointerup = svg.onpointercancel = () => st = null;
   svg.onkeydown = e => { const d = { ArrowUp: [0, -16], ArrowDown: [0, 16], ArrowLeft: [-16, 0], ArrowRight: [16, 0] }[e.key]; if (lock) return; if (d) { e.preventDefault(); aim = (aim || [500, 500]).map((v, i) => Math.max(4, Math.min(996, v + d[i]))); put(); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (aim) $('#jump').click(); } };
   const marker = (n, done) => { const is = $$('.scale i'); is.forEach(x => x.classList.remove('on')); if (n < 0 || !is.length) return done(); let b = 9; const step = () => { is.forEach((x, i) => x.classList.toggle('on', i === b)); if (b <= n) return done(); b--; tone(300 + b * 45, .05, 'triangle', .05); setTimeout(step, 90); }; if (calm) { is[n].classList.add('on'); done(); } else step(); };
-  const fall = done => { if (calm) return done(); const p = document.createElement('div'); p.className = 'drop'; p.innerHTML = PARA; box.append(p); run(t => { const s = Math.min(1, t / 1.2), e = 1 - (1 - s) ** 2; p.style.left = aim[0] / 10 + Math.sin(t * 5) * 3 * (1 - s) + '%'; p.style.top = -30 + (aim[1] / 10 + 30) * e + '%'; p.style.transform = `translate(-50%,-96%) scale(${1.3 - .85 * e}) rotate(${Math.sin(t * 4) * 8 * (1 - s)}deg)`; if (s >= 1) { snd.land(); setTimeout(() => p.remove(), 450); done(); return false; } }); };
+  let falls = 0; const fall = (water, done) => { if (calm) return done();
+    if (typeof DROP !== 'undefined' && DROP.ok) { const id = ++loop; return DROP.play(box, aim, { quick: falls++ > 0, water, onLand: snd.land, alive: () => id === loop, audio: () => S.mute ? null : (AC ||= new (self.AudioContext || self.webkitAudioContext)()) }, done); }
+    const p = document.createElement('div'); p.className = 'drop'; p.innerHTML = PARA; box.append(p); run(t => { const s = Math.min(1, t / 1.2), e = 1 - (1 - s) ** 2; p.style.left = aim[0] / 10 + Math.sin(t * 5) * 3 * (1 - s) + '%'; p.style.top = -30 + (aim[1] / 10 + 30) * e + '%'; p.style.transform = `translate(-50%,-96%) scale(${1.3 - .85 * e}) rotate(${Math.sin(t * 4) * 8 * (1 - s)}deg)`; if (s >= 1) { snd.land(); setTimeout(() => p.remove(), 450); done(); return false; } }); };
   const finish = (r, ok) => { $('#ar').innerHTML = area(J, r.c, r.ok, r.show); $('#aim').innerHTML = ''; $('#how').remove(); $('#jump').remove(); svg.onpointerdown = svg.onkeydown = null; svg.style.cursor = ''; svg.style.touchAction = ''; svg.removeAttribute('tabindex'); award(q.miss); pts(); return ok; };
   $('#jump').onclick = () => {
     if (!aim || lock) return; lock = 1; $('#jump').disabled = true; $('.fbwrap')?.remove(); const r = judge(J, ...aim);
-    fall(() => marker(isNaN(r.h) ? -1 : bandOf(r.h), () => {
+    fall(isNaN(r.h), () => marker(isNaN(r.h) ? -1 : bandOf(r.h), () => {
       if (!$('#aim')) return; const hm = r.h < 0 ? 'במקום שנמוך מפני הים' : `בגובה ${BAND[bandOf(r.h)][1]} מטר`;
       if (r.k === 'hit') { finish(r); fb(1, `נחתתם ${hm}. ${J.u === 'neg' ? 'כל השטח המסומן נמוך מפני הים.' : `כל השטח המסומן הוא אותה יחידת נוף: ${J.name || UNITS[J.u].n}.`}`, then, lab); if (UNITS[J.u]) $('.fb').insertAdjacentHTML('afterend', strip(J.u)); return; }
       if (r.k === 'water' || r.k === 'far') { lock = 0; $('#jump').disabled = false; note(r.k === 'water' ? 'נחתתם במים. ים, אוקיינוס ואגם אינם יחידת נוף. בחרו מקום ביבשה. הצניחה הזו לא נספרת.' : 'הצבע ירוק, וזה נכון. מישור חוף צמוד לים, אז התקרבו לחוף. הצניחה הזו לא נספרת.'); return; }

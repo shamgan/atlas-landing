@@ -40,7 +40,8 @@ button{cursor:pointer;touch-action:manipulation}
 .hero p{position:relative;z-index:3;color:#fff;text-align:center;margin:calc(6*var(--u)) auto 0;padding:0 calc(18*var(--u));max-width:23em;font-size:calc(18*var(--u));line-height:1.35;font-weight:700;text-wrap:balance;text-shadow:0 1px 6px rgba(6,45,70,.55)}
 .hero .how{font-size:calc(16*var(--u));font-weight:600;margin-top:calc(3*var(--u))}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
-.hero .para{position:absolute;z-index:2;width:min(24vw,19vh,150px);inset-inline-start:5%;bottom:4%;animation:sway 5s ease-in-out infinite;transform-origin:50% 0;filter:drop-shadow(0 12px 8px rgba(8,40,60,.25))}
+.hero .para{position:absolute;z-index:2;width:min(25vw,11.8vh,150px);inset-inline-start:5%;bottom:4%;animation:sway 5s ease-in-out infinite;transform-origin:50% 0;filter:drop-shadow(0 12px 8px rgba(8,40,60,.25))}
+.hero .para img{display:block;width:100%;height:auto}
 @keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(10px)}}
 .sheet{flex:none;background:var(--paper);padding:calc(12*var(--u)) max(calc(18*var(--u)),calc(50vw - calc(300*var(--u)))) calc(10*var(--u));position:relative;z-index:4;display:grid;gap:calc(9*var(--u))}
 .nm{display:flex;align-items:center;gap:calc(10*var(--u));font-weight:600;font-size:calc(16*var(--u))}
@@ -63,6 +64,7 @@ button{cursor:pointer;touch-action:manipulation}
 .mapbox svg.map,.mapbox .shot{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
 .mapbox .drop{position:absolute;width:24%;left:50%;top:50%;transform-origin:50% 0;pointer-events:none}
+.dropfx{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:manipulation}.dropfx .skip{padding:0 12px;font-size:15px;background:rgba(255,255,255,.86);border-radius:10px;min-height:44px}.dropfx .skip.far{inset-inline-end:auto;inset-inline-start:8px}
 .skip{position:absolute;inset-inline-end:8px;bottom:8px;background:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;min-height:44px}
 .scale{width:36px;flex:none;display:flex;flex-direction:column-reverse;border:1px solid #fff;position:relative;user-select:none;font:600 13px/1 Assistant,sans-serif;color:#0d2f42}
 .scale i{font-style:normal;flex:1;position:relative;display:block;min-height:0}
@@ -193,7 +195,7 @@ textarea{width:100%;height:calc(76*var(--u));border:2px solid var(--line);border
 /* מחשב, מקרן וטלפון לרוחב: מפה בצד אחד ושאלה בצד השני */
 @media (min-width:860px),(orientation:landscape) and (min-width:560px) and (max-height:520px){
  .home{flex-direction:row}.hero{flex:1 1 0;order:2;min-height:0}.hero h1{font-size:min(8vw,22vh,110px)}.sheet{width:calc(420*var(--u));max-width:52vw;padding:calc(14*var(--u)) calc(24*var(--u));align-content:center}
- .hero .para{width:min(16vw,32vh,200px);inset-inline-start:9%}
+ .hero .para{width:min(16vw,28vh,200px);inset-inline-start:9%}
  .play{flex-direction:row}.mapcol{align-items:center;padding:12px 14px}.panel{height:100%;padding:calc(8*var(--u)) calc(22*var(--u)) calc(12*var(--u));max-width:calc(600*var(--u));margin:0 auto}
  .done .fbwrap .cta,.panel>.cta:last-child,.panel>.end,.rows .cta,.bld>.cta,.help .back{margin-top:0}.done .fbwrap{flex:none}
  .panel::before,.panel::after{content:"";margin:auto;flex:none}.panel .hud{order:-2}.panel::before{order:-1}
@@ -215,6 +217,7 @@ textarea{width:100%;height:calc(76*var(--u));border:2px solid var(--line);border
 <script src="grids.js"></script>
 <script src="content.js"></script>
 <script src="engine.js"></script>
+<script src="drop.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
