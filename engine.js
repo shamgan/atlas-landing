@@ -10,7 +10,7 @@ const IC = {
   wheat: '<path d="M12 22V6" stroke="#7a5200" stroke-width="1.500"/><path d="M12 7c-2-1-2-4 0-6 2 2 2 5 0 6ZM11 12c-3 0-4-2-4-4 3 0 4 2 4 4ZM13 12c3 0 4-2 4-4-3 0-4 2-4 4ZM11 17c-3 0-4-2-4-4 3 0 4 2 4 4ZM13 17c3 0 4-2 4-4-3 0-4 2-4 4Z" fill="#e0a92b" stroke="#7a5200"/>',
   ship: '<path d="M3 14h18l-3 6H6Z" fill="#0c4a6b"/><path d="M8 13V8h6v5M14 8V4h3v9" fill="#fff" stroke="#0c4a6b" stroke-width="1.600"/><path d="M2 22c2-1 3 1 5 0s3 1 5 0 3 1 5 0 3 1 5 0" fill="none" stroke="#3b93c9" stroke-width="1.500"/>',
   oil: '<path d="M12 2 6 21h12Z" fill="#1d1d1d"/><path d="M9 12h6M8 16h8" stroke="#fff" stroke-width="1.400"/>',
-  gas: '<path d="M12 2 6 21h12Z" fill="#fff" stroke="#1d1d1d" stroke-width="1.700"/><path d="M9.200 11.500h5.600M8 16h8" stroke="#1d1d1d" stroke-width="1.400"/>',
+  gas: '<path d="M12 9 7 22h10Z" fill="#fff" stroke="#1d1d1d" stroke-width="1.700"/><path d="M9.300 16.500h5.400" stroke="#1d1d1d" stroke-width="1.400"/><path d="M12 1c2.500 2.500 3.500 4 2.500 6-.6 1.200-1.600 1.600-2.500 1.600S10.100 8.200 9.500 7C8.500 5 9.500 3.500 12 1Z" fill="#2f86d6"/>',
   refine: '<rect x="4" y="5" width="16" height="15" fill="#ffd84d" stroke="#1d1d1d" stroke-width="1.700"/><path d="M4 20 20 5" stroke="#1d1d1d" stroke-width="1.700"/>',
   pipe: '<path d="M2 15h14" stroke="#1d1d1d" stroke-width="2.600" stroke-dasharray="6 2.500"/><path d="m15 9 7 6-7 6Z" fill="#1d1d1d"/>',
   plane: '<path d="M12 2c1.500 0 2 2 2 4v3l8 5v2l-8-2v4l3 2v2l-5-1.500L7 22v-2l3-2v-4l-8 2v-2l8-5V6c0-2 .500-4 2-4Z" fill="#c4177f"/>',
@@ -27,6 +27,12 @@ const IC = {
   port: '<path d="M12 3v17M6 9h12M4 14c1 5 5 7 8 7s7-2 8-7M4 14l-2 3M4 14l3 2M20 14l2 3M20 14l-3 2" fill="none" stroke="#0c4a6b" stroke-width="2.200" stroke-linecap="round"/><circle cx="12" cy="4" r="2.300" fill="#fff" stroke="#0c4a6b" stroke-width="1.800"/>',
   dam: '<path d="M3 5h18l-3 15H6Z" fill="#8a949b" stroke="#2b3b45" stroke-width="1.600"/><path d="M8 9v8M12 9v8M16 9v8" stroke="#5db4e6" stroke-width="2.600"/>',
   grapes: '<g fill="#7b3f98" stroke="#4a1f60" stroke-width=".8"><circle cx="8" cy="10" r="3"/><circle cx="14" cy="10" r="3"/><circle cx="11" cy="14" r="3"/><circle cx="17" cy="13" r="2.600"/><circle cx="12" cy="19" r="3"/></g><path d="M12 7c0-3 2-5 6-5-1 3-3 4-6 5Z" fill="#3f8f45"/>',
+  cow: '<path d="M5 8h11l4-2v4l-1.500 2v8h-2.500v-5H9v5H6.500v-7L4 11Z" fill="#8a4b2a" stroke="#3f1d0c"/><path d="M19 5.500 21 4M17.500 6 17 4" stroke="#3f1d0c" stroke-width="1.400"/><circle cx="11" cy="10.500" r="1.800" fill="#fff"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="1.500" fill="#c4177f"/><rect x="9.500" y="9.500" width="5" height="5" fill="#fff"/><path d="M9 6V2.500M12 6V2.500M15 6V2.500M9 21.500V18M12 21.500V18M15 21.500V18M6 9H2.500M6 12H2.500M6 15H2.500M21.500 9H18M21.500 12H18M21.500 15H18" stroke="#c4177f" stroke-width="1.700"/>',
+  potato: '<path d="M4 14c-1-4 2-8 7-8.500s9 1.500 9.500 5.500-2.500 8-8 8.500S5 18 4 14Z" fill="#c9974d" stroke="#6b4518" stroke-width="1.300"/><path d="M8 11h1.500M13 9h1.500M11 15h1.500M16 13h1.500" stroke="#6b4518" stroke-width="1.800" stroke-linecap="round"/>',
+  cane: '<path d="M8 22 9 5M13 22V3M18 22 16.500 6" stroke="#6f9a33" stroke-width="3"/><path d="M6.500 11h4M6.500 16h4M11 9h4M11 15h4M15.500 12h3.500M15.500 17h3.500" stroke="#35530f" stroke-width="1.200"/><path d="M9 6C7 3 5 3 3 4M13 4c2-3 5-2 6-1" stroke="#4d7a1c" stroke-width="1.800" fill="none"/>',
+  gold: '<path d="M6 19 8.500 9h7L18 19Z" fill="#f0c02c" stroke="#7a5b00" stroke-width="1.400"/><path d="M8.500 9 10 6h6l-.5 3" fill="#ffe27a" stroke="#7a5b00" stroke-width="1.200"/>',
+  flower: '<path d="M12 22V12M12 18c-3 0-5-1-6-4M12 19c3 0 5-1 6-4" stroke="#3f8f45" stroke-width="2" fill="none"/><path d="M6.500 4 9 6l3-4 3 4 2.500-2c.5 5-1.500 8.500-5.500 8.500S6 9 6.500 4Z" fill="#d9304c" stroke="#7a1022"/>',
   arrow: '<path d="M1 9h11V3l11 9-11 9v-6H1Z" fill="#0d2f42"/>',
   plateline: '<path d="M1 12h22" stroke="#b3261e" stroke-width="3.500"/>',
   volc: '<path d="M12 5 20 19H4Z" fill="#b3261e" stroke="#fff"/>'
@@ -108,8 +114,8 @@ function mapSVG(reg, kind, o = {}) {
   const k = kind === 'clim' || kind === 'geol' ? reg + '_' + kind : reg, v = M.vec[k] || {}, L = (PLACES[k] || { L: [] }).L;
   let s = `<image href="${M.img[reg + '_' + kind]}" width="1000" height="1000"/>`;
   const P = (d, c, w, x = '') => d ? `<path d="${d}" fill="none" stroke="${c}" style="stroke-width:calc(var(--k)*${w}px)" stroke-linejoin="round" ${x}/>` : '';
-  s += P(v.river, '#2f7fb8', 1.8);
-  if (kind === 'phys' || kind === 'econ') s += P(v.road, '#9a6b10', 2.2) + P(v.road, '#ffdf6b', 1.2);
+  const rv = P(v.river, '#2f7fb8', 1.8), rd = kind === 'phys' || kind === 'econ' ? P(v.road, '#9a6b10', 2.2) + P(v.road, '#ffdf6b', 1.2) : '';
+  s += PLACES[k]?.top ? rd + P(v.river, '#dcecf5', 3) + rv : rv + rd;
   if (v.rail && kind !== 'clim') s += P(v.rail, '#fff', 3.4) + P(v.rail, '#b3246b', 1.7) + P(v.rail, '#b3246b', 5, 'stroke-dasharray="3 17"');
   if (kind === 'geol') s += P(v.plate, '#fff', 4.5) + P(v.plate, '#b3261e', 2.4) + (v.volc || []).map(p => `<path d="M0-9 9 7H-9Z" transform="translate(${p})" fill="#b3261e" stroke="#fff" stroke-width="1.500"/>`).join('');
   if (kind === 'phys' && NUMS) {

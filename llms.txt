@@ -2,10 +2,10 @@
 
 > משחק דפדפן לימודי בעברית לתלמידי גאוגרפיה בכיתה י'. מטרת המשחק: לימוד של יחידות נוף באטלס, ושל המאפיינים הפיזיים והאנושיים שלהן. נבנה ופותח על ידי נדב שמגר, מורה לגאוגרפיה, בעזרת בינה מלאכותית. חינם, בלי הרשמה ובלי איסוף מידע.
 
-Hebrew browser game for grade 10 geography students: students parachute to a target on a map, identify and justify the landscape unit (coastal plain, plain, foothills, plateau, mountain, valley), choose the right atlas map, collect physical and human characteristics, and phrase a full answer. Free, no sign-up, no data collection.
+Hebrew browser game for grade 10 geography students: students parachute onto maps in four stages: master the landscape units (coastal plain, plain, foothills, plateau, mountain, valley), find physical and human characteristics, choose and compare atlas maps, and answer an exam-style question. Free, no sign-up, no data collection.
 
 ## קישורים
-- [המשחק](https://shamgan.github.io/atlas-landing/): חימום, שש נחיתות, שאלה במבנה בגרות, תרגול ישיר של מאפיינים פיזיים ואנושיים, אימון צניחות, דף סיכום ותעודה עם ציון
+- [המשחק](https://shamgan.github.io/atlas-landing/): ארבעה שלבים (יחידות נוף, מאפיינים, איזו מפה, שאלה במבנה בגרות), השוואה בין שתי מפות, אימון של מאפיינים ומפות, אימון צניחות, דף סיכום ותעודה עם ציון
 
 ## נושאים
 יחידות נוף, מישור חוף, מישור, שפלה, רמה, הר ורכס, עמק נהר, מאפיינים פיזיים, מאפיינים אנושיים, קריאת מפות, סרגל גבהים, אטלס, גאוגרפיה לבגרות
