@@ -11,6 +11,8 @@ const STG = ['יחידות נוף', 'מאפיינים', 'איזו מפה?', 'ש�
    זיהוי יחידות נוף שווה 26 + 8 + 9 = 43: מי שטועה בכולם מאבד יותר מ-40 */
 const MAX = [26, 28, 24, 22];
 const shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), rnd = n => Math.random() * n | 0;
+/* זוגות מבלבלים: הימצאות נפט (פיזי) מול זיקוק נפט (אנושי). [זוג של מחצב, זוג אחר, סדר השורות] */
+const pairTw = last => { const not = a => shuf(a.filter(i => !(last || []).includes(i)))[0], all = TWINS.map((_, i) => i); return [not(all.slice(0, TWIN_M)), not(all.slice(TWIN_M)), shuf([0, 1, 2, 3])]; };
 const SIX = ['coast', 'plain', 'low', 'plat', 'mount', 'valley'];
 /* הצלחות שצריך כדי לשלוט ביחידה. j צניחה לפי פקודה, w צניחת רוח. מישור חוף מקבל יותר. "מישור" בא רק בצניחת רוח, כדי לא לבלבל אותו עם מישור חוף */
 const PROOF = { coast: 'jwj', plain: 'ww', low: 'jw', plat: 'jw', mount: 'jw', valley: 'jw' }, ALL1 = Object.values(PROOF).join('').length;
@@ -21,8 +23,8 @@ const places = (last = [], g = 0) => { const one = u => { const a = shuf(BYU[u])
 const deal = pl => { let best, top = -1; for (let n = 0; n < 60; n++) { const d = pl.map(i => { const T = LANDINGS[i].tasks, f = t => shuf(T.map((x, k) => k).filter(k => T[k].t === t)), p = f('p'), h = f('h'); return [p[0], h[0], shuf([...p.slice(1), ...h.slice(1)])[0]]; }), t3 = d.map((v, i) => LANDINGS[pl[i]].tasks[v[2]]), s = new Set(t3.map(t => t.map[0])).size * 2 + new Set(t3.map(t => t.t)).size; if (s > top) { top = s; best = d; } } return best; };
 /* שתי ההשוואות: צניחה לפי שתי מפות, ומשפט על שתי מפות. עדיף מהמקומות של המשחק */
 const pairs = (pl, tk) => { const ids = pl.map(i => LANDINGS[i].id), one = (A, no) => { const a = shuf(A.map((d, i) => i)).filter(i => A[i].r !== no); return a.find(i => ids.includes(A[i].r) && !asked(A[i])) ?? a.find(i => !asked(A[i])) ?? a[0]; }, asked = D => D.k.length > 1 && pl.some((i, n) => LANDINGS[i].id === D.r && tk[n].some(t => LANDINGS[i].tasks[t].map[0] === D.k)), p = one(PAIR), d = one(DUO, PAIR[p].r); return [d, p]; };
-const fresh = (o = {}) => { const g = o.g == null ? 0 : o.g + 1, pl = places(o.pl, g); const tk = deal(pl); return { g, pl, tk, cmp: pairs(pl, tk), fx: o.fx == null ? rnd(2) : 1 - o.fx, open: g ? (o.open + 1 + rnd(2)) % 3 : rnd(2), name: '', mute: 0, nums: 0, best: 0, dm: {}, seen: [], warm: 0, pts: [0, 0, 0, 0], dn: [0, 0, 0, 0],
-  u: { p: Object.fromEntries(SIX.map(u => [u, [...PROOF[u]].map(() => 0)])), b: {}, q: null, n: 0, first: 0, used: [], rg: [], wr: 0 }, s2: { i: 0, step: 0 }, s3: { i: 0, m: {} }, got: [[], [], [], []], fin: null, solo: {}, soloIn: 0, q: { k: '', miss: 0, x: [] }, st: { u: [0, 0], t: [0, 0], m: [0, 0], w: [0, 0] }, missU: [], seed: Math.random() * 1e9 | 0 }; };
+const fresh = (o = {}) => { const g = o.g == null ? 0 : o.g + 1, pl = places(o.pl, g); const tk = deal(pl); return { g, pl, tk, cmp: pairs(pl, tk), tw: pairTw(o.tw), fx: o.fx == null ? rnd(2) : 1 - o.fx, open: g ? (o.open + 1 + rnd(2)) % 3 : rnd(2), name: '', mute: 0, nums: 0, best: 0, dm: {}, seen: [], warm: 0, pts: [0, 0, 0, 0], dn: [0, 0, 0, 0],
+  u: { p: Object.fromEntries(SIX.map(u => [u, [...PROOF[u]].map(() => 0)])), b: {}, q: null, n: 0, first: 0, used: [], rg: [], wr: 0 }, s2: { i: 0, step: 0 }, s3: { i: 0, m: {} }, got: [[], [], [], []], fin: null, q: { k: '', miss: 0, x: [] }, st: { u: [0, 0], t: [0, 0], m: [0, 0], w: [0, 0] }, missU: [], seed: Math.random() * 1e9 | 0 }; };
 let S = fresh();
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.pl) && o.u) S = { ...S, ...o }; else { const p = JSON.parse(localStorage.getItem('nohatim-atlas-2')); if (p) S = { ...S, name: p.name || '', mute: p.mute || 0, nums: p.nums || 0 }; } } catch {}
 NUMS = S.nums;
@@ -150,7 +152,7 @@ function help(tab = 'u', on) {
 }
 function helpHTML(tab, on) {
   const T = [['u', 'יחידות נוף'], ['p', 'פיזיים'], ['h', 'אנושיים']];
-  return `<div class="tabs" role="tablist">${T.map(t => `<button role="tab" data-t="${t[0]}" aria-selected="${tab === t[0]}">${t[1]}</button>`).join('')}</div>${tab === 'u' ? `${strip(on, 1)}<p class="hd"><b>${on ? UNITS[on].n : 'הקישו על יחידת נוף'}</b>${on ? UNITS[on].d : 'יחידות נוף: חלוקה של פני השטח לאזורים בעלי מאפיינים דומים. ים ומדבר אינם יחידות נוף.'}</p>` : `<p class="sub"><b>${tab === 'p' ? 'מאפיינים פיזיים: טבעי, ללא מעורבות האדם' : 'מאפיינים אנושיים: מעשה ידי האדם'}</b></p><ul class="tr ${tab}">${TRAITS[tab].map(t => `<li><b>${t[0]}:</b> ${t[1]}. <small>מפה ${t[2]}</small></li>`).join('')}</ul>`}`;
+  return `<div class="tabs" role="tablist">${T.map(t => `<button role="tab" data-t="${t[0]}" aria-selected="${tab === t[0]}">${t[1]}</button>`).join('')}</div>${tab === 'u' ? `${strip(on, 1)}<p class="hd"><b>${on ? UNITS[on].n : 'הקישו על יחידת נוף'}</b>${on ? UNITS[on].d : 'יחידות נוף: חלוקה של פני השטח לאזורים בעלי מאפיינים דומים. ים ומדבר אינם יחידות נוף.'}</p>` : `<p class="sub"><b>${tab === 'p' ? 'מאפיינים פיזיים: טבעי, ללא מעורבות האדם' : 'מאפיינים אנושיים: מעשה ידי האדם'}</b></p><ul class="tr ${tab}">${TRAITS[tab].map(t => `<li><b>${t[0]}:</b> ${t[1]}. <small>מפה ${t[2]}</small></li>`).join('')}</ul><p class="sub"><b>לא להתבלבל:</b> הימצאות נפט היא מאפיין פיזי, וזיקוק נפט הוא מאפיין אנושי.</p>`}`;
 }
 
 /* ---------- רכיבי שאלה ---------- */
@@ -196,24 +198,6 @@ function build(key, R, done) {
   };
   draw();
 }
-/* כתיבה חופשית עם בדיקה במכשיר. שום דבר לא נשלח */
-function write(key, P, done) {
-  const q = Q(key), d = document.createElement('div'); d.className = 'bld';
-  d.innerHTML = `<textarea id="tx" aria-label="התשובה שלי">${esc(q.t || '')}</textarea><button class="cta" id="chk">לבדיקה</button>`; $('.panel').append(d);
-  const T = $('#tx'), C = $('#chk'), en = () => { C.disabled = T.value.trim().length < 6; }; en(); T.oninput = () => { q.t = T.value; save(); en(); };
-  C.onclick = () => {
-    const t = T.value.replace(/[״"'׳]/g, '').replace(/[-־]/g, ' ').replace(/\s+/g, ' ').trim(), ok = r => typeof r === 'function' ? r(t) : r.test(t), has = P.need.filter(n => ok(n[1])), no = P.need.filter(n => !ok(n[1])), bad = P.bad.filter(b => ok(b[0]));
-    if (t.split(' ').length < 3) bad.unshift([0, 'כתבו משפט שלם.']);
-    const end = (r, x) => { T.disabled = true; C.remove(); $('#alt')?.remove(); done(T.value.trim(), r, x); };
-    if (!no.length && !bad.length) return end(q.miss, `יש במשפט: ${P.need.map(n => n[0]).join(', ')}. ${typeof P.ok === 'function' ? P.ok(t) : P.ok}`);
-    q.miss++; q.part = has.length; save();
-    /* למי שכתב נכון במילים שהבדיקה לא מכירה: משווים לבד לדוגמה */
-    if (!$('#alt')) C.insertAdjacentHTML('afterend', '<button class="ghost" id="alt">כתבתי את זה במילים אחרות</button>');
-    $('#alt').onclick = () => end(q.part ? 'alt' : 'none', `השוו את המשפט שלכם לדוגמה: ${P.model}`);
-    fb(0, `${has.length ? `יש במשפט: ${has.map(n => n[0]).join(', ')}. ` : ''}${bad.map(b => b[1]).join(' ')} ${no.length ? `לא מצאנו במשפט: ${no.map(n => n[0]).join(', ')}.` : ''} תקנו ובדקו שוב.`);
-  };
-}
-
 /* ---------- השלבים ---------- */
 const FX = () => FINALS[S.fx];
 const has = (u, k) => S.u.p[u][k] === 1, got = u => S.u.p[u].filter(v => v === 1).length, full = u => got(u) === PROOF[u].length;
@@ -497,8 +481,8 @@ function s2() {
   if (!o.step) return arrive(L, K, H, () => identify(L, { key: K + 'u', hud: H, then: s2, lab: odd ? 'למאפיינים' : 'לנימוק', done(m) { S.pts[1] += [2, 1][m] || 0; stat('u', !m); if (m) S.missU.push(L.unit); nx(odd ? 2 : 1); } }));
   if (o.step === 1) return reason(L, { key: K + 'b', hud: H, then: s2, done(m) { if (!m) S.pts[1]++; stat('u', !m); nx(2); } });
   if (o.step === 2) return one(0, 3); if (o.step === 3) return one(1, 4);
-  if (o.step === 4) return idCard(i, () => { nx(odd ? 5 : 0); if (!odd) o.i++; save(); s2(); }, odd ? 'לניסוח תשובה' : 'למקום הבא');
-  word(L, i, { key: K + 'w', hud: H, then: s2, lab: i < 3 ? 'למקום הבא' : 'לסיום השלב', done(p) { S.pts[1] += p; stat('w', p); o.i++; nx(0); } });
+  if (o.step === 4) return idCard(i, () => { nx(odd ? 5 : 0); if (!odd) o.i++; save(); s2(); }, i > 2 ? 'למיון מאפיינים' : odd ? 'לניסוח תשובה' : 'למקום הבא');
+  word(L, i, { key: K + 'w', hud: H, then: s2, lab: i < 3 ? 'למקום הבא' : 'לסיום השלב', done(p, ok) { S.pts[1] += p; ok ? ok.forEach(v => stat('t', v)) : stat('w', p); o.i++; nx(0); } });
 }
 /* טסים למקום וצונחים אליו. אם כבר נחתו בו בשלב 1, אומרים זאת */
 function arrive(L, key, H, then) {
@@ -517,15 +501,16 @@ function idCard(i, next, lab) {
   panel(`${hudS(1)}<h2>תעודת זהות של יחידת נוף</h2><div class="id"><header class="${U.k ? 'dk' : ''}" style="background:${U.c}"><div><span class="ttl">${U.n}</span><small>${esc(L.full || L.place)}</small></div></header><div class="cols"><div class="p"><h3>מאפיין פיזי</h3><ul>${col('p')}</ul></div><div class="h"><h3>מאפיין אנושי</h3><ul>${col('h')}</ul></div></div>${i % 2 ? '' : `<footer><b>כך כותבים תשובה מלאה:</b> ${L.at} ${h.say}.</footer>`}</div><button class="cta" id="next">${lab}</button>`, 2);
   $('#next').onclick = () => { snd.flip(); next(); };
 }
-/* ניסוח: במקום השני מרכיבים תשובה, ובמקום הרביעי כותבים אותה. התשובה בנויה ממה שהתלמיד אסף */
+/* ניסוח: במקום השני מרכיבים תשובה מחלקים, ובמקום הרביעי ממיינים זוגות מבלבלים. אין במשחק שאלות פתוחות */
 function word(L, i, o) {
-  const g = S.got[i], h = g.find(r => r.t === 'h'), p = g.find(r => r.t === 'p'), free = i === 3; setMap(mapSVG(L.id, 'phys', { pin: M.pin[L.id] }), 1);
-  panel(`${o.hud()}<span class="cat">ניסוח תשובה</span><h2 class="sm">ציינו מאפיין אנושי אחד ביחידת הנוף שבה נמצאת הנקודה.</h2><p class="sub">${free ? 'כתבו משפט אחד מלא.' : 'הרכיבו את התשובה: חלק אחד מכל קבוצה.'}</p>`, 1);
-  if (!free) return build(o.key, [[[L.at, 1], [START[L.id][0], 0, 'שם המקום לא מספיק. כתבו את יחידת הנוף.'], [START[L.id][1], 0, `איזו יחידת נוף זו? ${L.why}`]], [[h.say, 1], [p.say, 0, `זה מאפיין פיזי (${p.sub}). השאלה ביקשה מאפיין אנושי.`], [...VAGUE[h.cat].slice(0, 1), 0, VAGUE[h.cat][1]]]], (t, m) => { o.done(m ? 0 : 1); pts(); fb(1, 'תשובה מלאה: יש בה יחידת נוף ומאפיין מדויק.', o.then, o.lab); });
-  const model = `${L.at} ${h.say}.`, other = Object.keys(UWORD).filter(u => u !== L.unit && !(u === 'plain' && L.unit === 'coast') && !(u === 'coast' && L.unit === 'plain'));
-  write(o.key, { need: [['שם יחידת הנוף', UWORD[L.unit]], ['מאפיין אנושי', HUMAN]], model, ok: t => /מפיקים|הפקת|כורים|כריי?ת|מכר(ה|ות)/.test(t) ? 'ההפקה היא מעשה ידי האדם. המחצב עצמו הוא מאפיין פיזי.' : '',
-    bad: [[/(מפעלים|מפעל|תעשי+ה)[ .,]*$/, 'חסר סוג התעשייה.'], [/חקלאות( מפותחת)?[ .,]*$/, 'חסר שם הגידול.'], [/(מגדלים|גידול(ים)?( חקלאיים)?)[ .,]*$/, 'חסר שם הגידול.'], [/(גידול|מגדלים) (של )?(צמחים|ברזל|נפט|זהב)/, 'כתבו שם של גידול חקלאי.'], [/(יער\S*|צמחי\S*) (צפופ|דליל)/, 'צמחייה טבעית היא מאפיין פיזי.'], [/דגים ב(ים|נהר)|בקר בר/, 'זה חלק מהטבע. מה עושה כאן האדם?'], [/יש (שם )?אוכלוסי+ה[ .]*$/, 'חסר תיאור: האם הצפיפות גבוהה או נמוכה?'], [t => !HUMAN.test(t) && /נהר|אקלים|לוח|גובה|חם|משקעים|מחצב/.test(t), 'זה מאפיין פיזי. השאלה ביקשה מאפיין אנושי.'], [t => other.some(u => UWORD[u].test(t)) && !UWORD[L.unit].test(t), 'זו לא יחידת הנוף של הנקודה. בדקו צבע, סביבה ושם.']] },
-    (t, m, x) => { o.done(m === 'alt' || m < 2 ? 1 : 0); pts(); fb(typeof m === 'string' ? 2 : 1, x, o.then, o.lab); });
+  if (i === 3) return twins(S.tw, `${o.hud()}<h2>מיינו: פיזי או אנושי?</h2>`, ok => { const k = ok.filter(Boolean).length; o.done(k === 4 ? 1 : 0, ok); pts(); fb(k === 4 ? 1 : 2, k === 4 ? 'כל המאפיינים במקומם.' : `${k} מתוך 4 במקומם.`, o.then, o.lab); });
+  const g = S.got[i], h = g.find(r => r.t === 'h'), p = g.find(r => r.t === 'p'), tw = L.tasks.find(t => t.say === h.say)?.tw; setMap(mapSVG(L.id, 'phys', { pin: M.pin[L.id] }), 1);
+  panel(`${o.hud()}<span class="cat">ניסוח תשובה</span><h2 class="sm">ציינו מאפיין אנושי אחד ביחידת הנוף שבה נמצאת הנקודה.</h2><p class="sub">הרכיבו את התשובה: חלק אחד מכל קבוצה.</p>`, 1);
+  build(o.key, [[[L.at, 1], [START[L.id][0], 0, 'שם המקום לא מספיק. צריך לציין את יחידת הנוף.'], [START[L.id][1], 0, `איזו יחידת נוף זו? ${L.why}`]], [[h.say, 1], [tw || p.say, 0, tw ? 'הנהר עצמו הוא מאפיין פיזי. השאלה ביקשה מאפיין אנושי.' : `זה מאפיין פיזי (${p.sub}). השאלה ביקשה מאפיין אנושי.`], [...VAGUE[h.cat].slice(0, 1), 0, VAGUE[h.cat][1]]]], (t, m) => { o.done(m ? 0 : 1); pts(); fb(1, 'תשובה מלאה: יש בה יחידת נוף ומאפיין מדויק.', o.then, o.lab); });
+}
+function twins(tw, head, done) {
+  const R = tw[2].map(n => [TWINS[tw[n >> 1]][n & 1], n & 1]); setMap('', 0); $('.mapcol').classList.add('loose', 'gone');
+  panel(`${head}<p class="sub">קראו עד הסוף: מילה אחת יכולה לשנות את התשובה.</p>`, 2); rows(R.map(([t, h]) => ({ t: t[0], o: ['פיזי', 'אנושי'], a: h, n: `מאפיין ${h ? 'אנושי' : 'פיזי'}. ${t[1]}` })), 'לבדיקה', done, 'ph');
 }
 function end2() {
   shell(); setMap('', 0); $('.mapcol').classList.add('loose', 'gone'); const e = ender(1);
@@ -621,10 +606,10 @@ function domRun(d) {
   next();
 }
 /* ארבעה מאפיינים אקראיים מכל היחידות, כל פעם אחרים */
+let lastTw = null;
 function quick() {
-  const pool = shuf(LANDINGS.flatMap(l => l.tasks.map(t => [t.t, t.add, t.sub, t.note]))).filter((v, i, a) => a.findIndex(x => x[1] === v[1]) === i).slice(0, 4);
-  shell(); setMap('', 0); $('.mapcol').classList.add('loose', 'gone'); panel(`${hud('מיון מהיר, בלי ניקוד')}<h2>פיזי או אנושי?</h2><p class="sub">פיזי: טבעי, ללא מעורבות האדם. אנושי: מעשה ידי האדם.</p>`, 2); Q('p1q' + Math.random());
-  rows(pool.map(g => ({ t: g[1], o: ['פיזי', 'אנושי'], a: g[0] === 'p' ? 0 : 1, n: `מאפיין ${D1[g[0]]} (${g[2]}). ${g[3]}` })), 'לבדיקה', ok => { const k = ok.filter(Boolean).length; fb(k === ok.length ? 1 : 2, k === ok.length ? 'כל המאפיינים במקומם.' : `${k} מתוך ${ok.length} במקומם.`, quick, 'עוד סיבוב'); }, 'ph');
+  loop++; shell(); lastTw = pairTw(lastTw);
+  twins(lastTw, `${hud('מיון מהיר, בלי ניקוד')}<h2>פיזי או אנושי?</h2>`, ok => { const k = ok.filter(Boolean).length; fb(k === 4 ? 1 : 2, k === 4 ? 'כל המאפיינים במקומם.' : `${k} מתוך 4 במקומם.`, quick, 'עוד סיבוב'); });
 }
 
 /* ---------- שלב 4: שאלת הבגרות ---------- */
@@ -654,17 +639,11 @@ function final() {
 }
 /* מי שהתחיל בשלב 4 חוזר להשלים את השאר, והתעודה בסוף */
 function end4() { shell(); setMap('', 0); $('.mapcol').classList.add('loose', 'gone'); const e = ender(3); panel(`${hud(`שלב 4: ${STG[3]}`, 'הושלם')}<h2>סיימתם את שאלת הבגרות</h2><p class="sub">את התעודה מקבלים אחרי שמסיימים את כל ארבעת השלבים.</p>${e.html}`, 2); e.on(); }
-/* שם לתעודה, ומשימת רשות באטלס המודפס */
+/* שם לתעודה */
 function nameIt() {
   shell(); setMap('', 0); $('.mapcol').classList.add('loose', 'gone');
-  panel(`${hud(`שלב 4: ${STG[3]}`, 'הושלם')}<h2>סיימתם את ארבעת השלבים</h2><div class="flds"><label class="fld w" for="nm">איזה שם לכתוב בתעודה? (לא חובה)<input id="nm" maxlength="40" autocomplete="off" value="${esc(S.name)}"></label></div><ul class="tr res">${STG.map((t, n) => `<li><b>שלב ${n + 1}: ${t}</b><span>${S.pts[n]} מתוך ${MAX[n]}</span></li>`).join('')}</ul><button class="cta end" id="next">לתעודה שלי</button><button class="sec" id="solo">קודם משימת רשות באטלס המודפס</button>`, 2);
-  $('#nm').oninput = e => { S.name = e.target.value; save(); }; $('#next').onclick = () => { S.dn[3] = 1; save(); cert(); }; $('#solo').onclick = solo;
-}
-function solo() {
-  shell(); setMap('', 0); $('.mapcol').classList.add('loose', 'gone');
-  panel(`${hud('משימת רשות, בלי ניקוד')}<h2>מקום חדש, לבד</h2><p class="sub">פתחו את האטלס המודפס, בחרו עיר שלא הייתה במשחק ומלאו. הכרטיס יופיע בתעודה ונשמר רק במכשיר הזה.</p><div class="flds">${SOLO.map((f, n) => `<label class="fld ${n > 1 ? 'w' : ''}" for="${f[0]}">${f[1]}<input id="${f[0]}" maxlength="60" autocomplete="off" value="${esc(S.solo[f[0]] || '')}"></label>`).join('')}</div><div class="ck"><b>לפני שמוסיפים, בדקו:</b><ul>${SOLO_CHECK.map(t => `<li>${t}</li>`).join('')}</ul></div><button class="cta end" id="add" disabled>להוסיף לתעודה</button><button class="ghost" id="no">בלי המשימה, לתעודה</button>`, 2);
-  const en = () => { $('#add').disabled = !['so1', 'so3'].every(k => (S.solo[k] || '').trim().length > 1); }; en(); SOLO.forEach(f => $('#' + f[0]).oninput = e => { S.solo[f[0]] = e.target.value; save(); en(); });
-  const end = v => { S.soloIn = v; S.dn[3] = 1; save(); cert(); }; $('#add').onclick = () => end(1); $('#no').onclick = () => end(0);
+  panel(`${hud(`שלב 4: ${STG[3]}`, 'הושלם')}<h2>סיימתם את ארבעת השלבים</h2><div class="flds"><label class="fld w" for="nm">איזה שם לכתוב בתעודה? (לא חובה)<input id="nm" maxlength="40" autocomplete="off" value="${esc(S.name)}"></label></div><ul class="tr res">${STG.map((t, n) => `<li><b>שלב ${n + 1}: ${t}</b><span>${S.pts[n]} מתוך ${MAX[n]}</span></li>`).join('')}</ul><button class="cta end" id="next">לתעודה שלי</button>`, 2);
+  $('#nm').oninput = e => { S.name = e.target.value; save(); }; $('#next').onclick = () => { S.dn[3] = 1; save(); cert(); };
 }
 
 /* ---------- תעודה ---------- */
@@ -674,7 +653,7 @@ async function cert() {
   S.named = 1; save(); loop++; enter(); const sc = total(); app.innerHTML = '<div class="cert"><p style="margin:auto">מכינים את התעודה</p></div>'; fit();
   try { await Promise.all(['64px "Suez One"', '800 30px Assistant', '600 30px Assistant'].map(f => document.fonts.load(f, 'אב12'))); } catch {}
   if (!$('.cert')) return;
-  const so = S.soloIn ? SOLO.filter(f => (S.solo[f[0]] || '').trim()) : [], c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1420 + (so.length ? 120 + so.length * 50 : 0), x = c.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'center';
+  const c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1420, x = c.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'center';
   const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = M.img.globe; });
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); if (img) x.drawImage(img, 560, 60, 1180, 590, 0, 0, W, 540);
   const g = x.createLinearGradient(0, 230, 0, 520); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, '#fff'); x.fillStyle = g; x.fillRect(0, 230, W, 320);
@@ -687,7 +666,6 @@ async function cert() {
   T(rt[lo] < .67 ? ADV[SK[lo][0]] : 'זיהוי, קריאת מפות וניסוח טובים', 770, '700 40px Assistant', '#0a6a72');
   SK.forEach((k, i) => { const y = 838 + i * 52, [a, b] = S.st[k[0]]; T(k[1], y, '700 32px Assistant', '#0d2f42', W - 90, 'right'); x.fillStyle = '#d9e8f0'; x.beginPath(); x.roundRect(240, y - 24, 400, 26, 13); x.fill(); x.fillStyle = '#0c4a6b'; const w = Math.max(26, 400 * rt[i]); x.beginPath(); x.roundRect(640 - w, y - 24, w, 26, 13); x.fill(); T(b ? `${a} מתוך ${b}` : 'עוד לא', y, '700 30px Assistant', '#0d2f42', 90, 'left'); });
   SIX.forEach((u, i) => { const X = W - 200 - i % 3 * 340, Y = 1100 + (i / 3 | 0) * 118, U = UNITS[u], ink = U.k ? '#0d2f42' : '#fff', ok = full(u); x.globalAlpha = ok ? 1 : .55; x.fillStyle = U.c; x.beginPath(); x.roundRect(X - 155, Y - 46, 310, 100, 14); x.fill(); x.globalAlpha = 1; T(U.n, Y, '700 36px Assistant', ok ? ink : '#0d2f42', X); T(ok ? 'שולטים' : `${got(u)} מתוך ${PROOF[u].length}`, Y + 37, '600 26px Assistant', ok ? ink : '#0d2f42', X); });
-  let y = 1318; if (so.length) { T('מקום חדש, לבד', y + 20, '700 38px Assistant', '#cf3a24'); y += 74; so.forEach(f => { const t = `${f[1]}: ${S.solo[f[0]].trim()}`; let z = 30; x.font = `600 ${z}px Assistant`; while (x.measureText(t).width > W - 170 && z > 18) x.font = `600 ${--z}px Assistant`; T(t, y, `600 ${z}px Assistant`, '#0d2f42', W - 85, 'right'); y += 50; }); }
   T(`${new Date().toLocaleDateString('he-IL')} · נבנה על ידי נדב שמגר בעזרת בינה מלאכותית`, H - 72, '600 28px Assistant', '#3f6073');
   if (!$('.cert')) return;
   app.innerHTML = `<div class="cert"><div class="pic"><img src="${c.toDataURL('image/png')}" alt="תעודת סיום, ציון ${sc} מתוך 100"></div><div class="row2"><p>${framed ? 'לחיצה ארוכה על התעודה שומרת אותה (במחשב: לחיצה ימנית).' : 'אפשר לשתף את התעודה או לצלם את המסך.'}</p>${framed ? '' : '<button class="cta" id="sh">שיתוף או שמירה כתמונה</button>'}<button class="sec" id="prac">אימון צניחות</button><button class="sec" id="hm">למסך הפתיחה</button></div></div>`;
@@ -696,6 +674,6 @@ async function cert() {
 }
 
 /* לבדיקות אוטומטיות */
-window.atlasGame = { get S() { return S; }, set(o) { Object.assign(S, o); save(); }, home, warm, s1, s2, s3, final, nameIt, solo, cert, total, practice, traits, domRun, quick, summary, about, fit, help, jump, judge, area, areaAt, gridOf, landAt, xy, wind, identify, trait, duo, pair, idCard, word, board, end1, end2, end3, stage, prove };
+window.atlasGame = { get S() { return S; }, set(o) { Object.assign(S, o); save(); }, home, warm, s1, s2, s3, final, nameIt, twins, cert, total, practice, traits, domRun, quick, summary, about, fit, help, jump, judge, area, areaAt, gridOf, landAt, xy, wind, identify, trait, duo, pair, idCard, word, board, end1, end2, end3, stage, prove };
 home();
 }
